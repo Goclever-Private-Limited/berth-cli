@@ -59,6 +59,9 @@ berth logs --follow
 berth variables set LOG_LEVEL debug
 berth secrets set API_KEY < api-key.txt
 
+berth domains add api.stripe.com --reason "Card payments"
+berth metrics --range 7d
+
 berth promote --wait                   # run in production what staging runs
 berth deploys list --env production
 berth rollback <deploy ID> --env production --wait
@@ -69,6 +72,12 @@ berth rollback <deploy ID> --env production --wait
 - `--wait` makes the command fail when the release fails, so a pipeline stops there.
 - A deploy keeps the port, health path and size of the one before, unless you give new ones.
 - Secrets come from stdin, a file or a hidden prompt, never from the command line.
+- An app reaches only the outside domains on its list, and each environment has its own. A pre-approved domain works
+  within a minute; any other waits for approval. `berth domains blocked` shows what an app tried to reach and could not.
+- `berth metrics` never shows a missing figure as 0. It says `no data` when nothing was recorded, `not available` when
+  the service does not measure it yet, `query failed` when it could not be read, and `unknown` for a total the API gave
+  no figure for. In JSON these are each chart's `state`, and `null` for a point or a total. `--chart cpu` shows every
+  point of one chart.
 - `--output json` prints the API's answer for scripts. Errors go to stderr, and the exit code is not 0.
 
 | Variable               | Meaning                                                     |
@@ -86,6 +95,9 @@ one of these:
 
 - [GitHub Actions](examples/github-actions.yml)
 - [GitLab CI](examples/gitlab-ci.yml)
+
+A project token deploys and manages variables. Some commands, such as `domains` and `metrics`, need a person who signed
+in; the API refuses the token there.
 
 ## Versions
 
