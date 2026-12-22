@@ -1,0 +1,63 @@
+# Copy to .github/workflows/deploy.yml. Every push to main builds a private image and deploys it to staging; the job
+# fails when the release does not start.
+#
+# Set up once:
+#   - repository secret DEPLOYER_TOKEN: a token from "berth tokens create github --project shop"
+#   - repository variables DEPLOYER_API_URL, DEPLOYER_PROJECT and DEPLOYER_APP
+#   - the registry login, from your own machine:
+#       berth registry set --kind github --username <GitHub user> --project shop --app web
+#   - when the app calls other services, their domains, also from your own machine:
+#       berth domains add api.example.com --reason <why> --project shop --app web --env staging
+name: Deploy
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency: deploy-staging
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+  DEPLOYER_API_URL: ${{ vars.DEPLOYER_API_URL }}
+  DEPLOYER_PROJECT: ${{ vars.DEPLOYER_PROJECT }}
+  DEPLOYER_APP: ${{ vars.DEPLOYER_APP }}
+  DEPLOYER_ENVIRONMENT: staging
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+
+      - name: Build and push the image
+        run: |
+          image=$(printf %s "$IMAGE" | tr '[:upper:]' '[:lower:]')
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          printf %s "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$image" .
+          docker push "$image"
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install berth
+        run: |
+          cd "$RUNNER_TEMP"
+          base=https://github.com/Goclever-Private-Limited/berth-cli/releases/latest/download
+          curl -fsSLO "$base/berth_linux_amd64.tar.gz"
+          curl -fsSLO "$base/checksums.txt"
+          sha256sum --check --strict --ignore-missing checksums.txt
+          mkdir -p bin && tar -xzf berth_linux_amd64.tar.gz -C bin berth
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Deploy
+        run: |
+          berth deploy "$IMAGE" --wait
+          berth variables set RELEASE "$GITHUB_SHA"
+          berth deploys wait
+          berth status
+        env:
+          DEPLOYER_TOKEN: ${{ secrets.DEPLOYER_TOKEN }}

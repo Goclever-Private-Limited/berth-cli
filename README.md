@@ -1,2 +1,130 @@
-# berth-cli
-Deploy youre REST API container Images to any cloud vendor
+# berth
+
+Deploy your container images from a terminal or a pipeline. `berth` is the command-line tool for Deployer: whatever
+you can do with your projects in the web app, you can do here, through the same API and with the same permissions.
+
+## Install
+
+Download the archive for your system from the
+[latest release](https://github.com/Goclever-Private-Limited/berth-cli/releases/latest). It is built for Linux, macOS
+and Windows, on amd64 and arm64. On Linux:
+
+```sh
+base=https://github.com/Goclever-Private-Limited/berth-cli/releases/latest/download
+curl -fsSLO "$base/berth_linux_amd64.tar.gz"
+curl -fsSLO "$base/checksums.txt"
+sha256sum --check --strict --ignore-missing checksums.txt
+tar -xzf berth_linux_amd64.tar.gz berth
+sudo install berth /usr/local/bin/
+```
+
+To check with [cosign](https://docs.sigstore.dev/cosign/) that this repository's release workflow made the checksums:
+
+```sh
+curl -fsSLO "$base/checksums.txt.sigstore.json"
+cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github.com/Goclever-Private-Limited/berth-cli/\.github/workflows/release\.yml@refs/tags/v'
+```
+
+With Go: `go install github.com/Goclever-Private-Limited/berth-cli/cmd/berth@latest`
+
+## Sign in
+
+```sh
+berth login https://deployer.example.com   # your Deployer API address
+berth whoami
+```
+
+`berth` prints a link and opens it in your browser, which may be on another machine. Approve only a sign-in that you
+started yourself. The token is kept in your system's keychain: Keychain on macOS, Credential Manager on Windows, and
+the Secret Service (GNOME Keyring, KWallet) on Linux. `berth logout` ends the sign-in; `berth logout --all` also ends
+every browser and other terminal.
+
+A server or a pipeline has no keychain. Use a project token there, as below.
+
+## Use
+
+```sh
+berth projects create shop
+berth apps create web --project shop
+
+export DEPLOYER_PROJECT=shop DEPLOYER_APP=web DEPLOYER_ENVIRONMENT=staging
+
+printf %s "$GITHUB_PAT" | berth registry set --kind github --username octocat
+berth deploy ghcr.io/acme/web:v1.4.0 --port 3000 --wait
+berth status
+berth logs --follow
+
+berth variables set LOG_LEVEL debug
+berth secrets set API_KEY < api-key.txt
+
+berth domains add api.stripe.com --reason "Card payments"
+berth metrics --range 7d
+
+berth promote --wait                   # run in production what staging runs
+berth deploys list --env production
+berth rollback <deploy ID> --env production --wait
+```
+
+`berth --help` lists every command, and `berth <command> --help` explains one.
+
+- `--wait` makes the command fail when the release fails, so a pipeline stops there.
+- A deploy keeps the port, health path and size of the one before, unless you give new ones.
+- Secrets come from stdin, a file or a hidden prompt, never from the command line.
+- An app reaches only the outside domains on its list, and each environment has its own. A pre-approved domain works
+  within a minute; any other waits for approval. `berth domains blocked` shows what an app tried to reach and could not.
+- `berth metrics` never shows a missing figure as 0. It says `no data` when nothing was recorded, `not available` when
+  the service does not measure it yet, and `query failed` when it could not be read. In JSON these are each chart's
+  `state`, and `requests_total_state` and `error_share_state` for the two totals; the figure itself is `null`.
+  `--chart cpu` shows every point of one chart.
+- A project can be suspended. Its apps are then stopped, commands that change or start something fail with the reason,
+  and `--wait` fails when the suspension ended its deploy. `berth projects list` and `berth projects show` say since
+  when and why; in JSON that is `suspended`, which is absent otherwise.
+- `--output json` prints the API's answer for scripts. Errors go to stderr, and the exit code is not 0.
+
+| Variable               | Meaning                                                     |
+| ---------------------- | ----------------------------------------------------------- |
+| `DEPLOYER_API_URL`     | API address; also `--api`. `berth login` saves it           |
+| `DEPLOYER_TOKEN`       | Project token for pipelines; used before a saved sign-in    |
+| `DEPLOYER_PROJECT`     | Default for `--project`                                     |
+| `DEPLOYER_APP`         | Default for `--app`                                         |
+| `DEPLOYER_ENVIRONMENT` | Default for `--env`: `staging` or `production`              |
+
+## In a pipeline
+
+Create a token with `berth tokens create github --project shop` and store it as the secret `DEPLOYER_TOKEN`. Then copy
+one of these:
+
+- [GitHub Actions](examples/github-actions.yml)
+- [GitLab CI](examples/gitlab-ci.yml)
+
+A project token deploys and manages variables. Some commands, such as `domains` and `metrics`, need a person who signed
+in; the API refuses the token there.
+
+## Versions
+
+The API states the oldest version of `berth` it supports, and an older one stops with a message that says where to get
+the new one. `berth version --check` shows both.
+
+## Develop
+
+You need Go, in the version `go.mod` names.
+
+```sh
+make test       # no network and no account needed
+make lint
+make generate   # the API client, after openapi/deployer.v1.yaml changed
+```
+
+`openapi/deployer.v1.yaml` is the part of the API's contract that the CLI uses. It is generated from the full contract,
+so change it there and not here. `internal/cli/coverage_test.go` runs every command against a fake API that holds each
+request to the contract, and fails when an operation has neither a command nor a written reason for having none.
+
+To release, push a tag such as `v0.1.0`. The release workflow builds, signs and publishes it.
+
+Report a security problem privately, through the repository's Security tab, and not in an issue.
+
+## License
+
+[Apache-2.0](LICENSE)
