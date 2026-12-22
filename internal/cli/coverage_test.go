@@ -1,0 +1,161 @@
+package cli
+
+import (
+	"encoding/json"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zalando/go-keyring"
+)
+
+// commands is every command, with the operation it is there for. TestEveryOperationHasACommand runs each of them
+// against an API that checks requests with the contract, so this table cannot claim more than the CLI does.
+var commands = []struct {
+	args, stdin, op, prints string
+}{
+	{"login --no-browser", "", "createCliSession", "Signed in as sam@example.com"},
+	{"logout", "", "logout", "Signed out of"},
+	{"logout --all", "", "logoutAll", "Signed out everywhere"},
+	{"whoami", "", "getMe", "sam@example.com"},
+	{"version --check", "", "getCliSupport", "supports 0.1.0"},
+	{"projects list", "", "listProjects", "shop"},
+	{"projects create shop --display-name Shop", "", "createProject", "Created project shop"},
+	{"projects show shop", "", "getProject", "project.view, deploy"},
+	{"projects update shop --display-name Shop", "", "updateProject", "shown as Shop"},
+	{"projects delete shop --confirm shop", "", "deleteProject", "Deleted project shop"},
+	{"projects leave shop", "", "leaveProject", "You left"},
+	{"environments list -p shop", "", "listEnvironments", "staging"},
+	{"environments show staging -p shop", "", "getEnvironment", "staging"},
+	{"apps list -p shop", "", "listApps", "https://web.example.com"},
+	{"apps create web -p shop", "", "createApp", "Created app web"},
+	{"apps delete web -p shop --confirm web", "", "deleteApp", "Deleted app web"},
+	{"deploy ghcr.io/acme/web:v1 -p shop -a web -e staging", "", "startDeploy", "queued"},
+	{"deploys list -p shop -a web -e staging", "", "listDeploys", "--before " + id2},
+	{"deploys show " + id1 + " -p shop -a web -e staging", "", "getDeploy", "ghcr.io/acme/web:v1"},
+	{"deploys cancel " + id1 + " -p shop -a web -e staging", "", "cancelDeploy", "cancelled"},
+	{"deploys wait -p shop -a web -e staging", "", "listDeploys", "is live"},
+	{"promote -p shop -a web --wait", "", "promoteRelease", "is live"},
+	{"rollback " + id2 + " -p shop -a web -e staging", "", "rollbackRelease", "queued"},
+	{"status -p shop -a web -e staging", "", "getAppStatus", "1 of 1 copies ready"},
+	{"logs -p shop -a web -e staging --filter hello", "", "readLogs", "hello"},
+	{"variables list -p shop -a web -e staging", "", "listVariables", "(secret)"},
+	{"variables set LOG_LEVEL debug -p shop -a web -e staging", "", "setVariable", "Set LOG_LEVEL"},
+	{"variables remove LOG_LEVEL -p shop -a web -e staging", "", "removeVariable", "Removed LOG_LEVEL"},
+	{"variables import - --secret -p shop -a web -e staging", "A=1\nB=2\n", "importVariables", "Imported 2"},
+	{"secrets set API_KEY -p shop -a web -e staging", "s3cret\n", "setSecret", "deployed again"},
+	{"secrets remove API_KEY -p shop -a web -e staging", "", "removeSecret", "Removed secret API_KEY"},
+	{"registry show -p shop -a web", "", "getRegistryCredential", "octocat"},
+	{"registry set --kind github --username octocat -p shop -a web", "pat", "setRegistryCredential", "octocat"},
+	{"registry remove -p shop -a web --confirm web", "", "deleteRegistryCredential", "Removed the registry login"},
+	{"registry test ghcr.io/acme/web:v1 -p shop -a web", "", "testRegistryCredential", "can be pulled"},
+	{"members list -p shop", "", "listMembers", "sam@example.com"},
+	{"members set-role SAM@example.com developer -p shop", "", "updateMember", "is now developer"},
+	{"members remove sam@example.com -p shop", "", "removeMember", "Removed sam@example.com"},
+	{"invitations list -p shop", "", "listInvitations", "kim@example.com"},
+	{"invitations create kim@example.com --role viewer -p shop", "", "createInvitation", "Invited kim@example.com"},
+	{"invitations cancel kim@example.com -p shop", "", "cancelInvitation", "Cancelled"},
+	{"invitations resend " + id1 + " -p shop", "", "resendInvitation", "new link"},
+	{"invitations preview", "https://deployer.example.com/invitations/accept#token=abcdefghijklmnopqrstuvwxyzabcdefghijklmnopq", "previewInvitation", "another address"},
+	{"invitations accept", "https://deployer.example.com/invitations/accept#token=abcdefghijklmnopqrstuvwxyzabcdefghijklmnopq", "acceptInvitation", "You joined shop"},
+	{"tokens list -p shop", "", "listTokens", "both"},
+	{"tokens create ci -p shop --env staging --expires-in-days 30", "", "createToken", "dpl_shown-once"},
+	{"tokens revoke ci -p shop", "", "revokeToken", "Revoked token ci"},
+	{"audit list -p shop --action app.create", "", "listProjectAudit", "app.create"},
+}
+
+// omitted is what the API can do and the CLI cannot, each with its reason. The contract in this repository already
+// leaves out the operator's area, which the CLI may never reach, and the browser's own sign-in.
+var omitted = []struct {
+	name, reason string
+	path         *regexp.Regexp
+}{
+	{"outbound domain requests", "to do: the API for them is still being built; the commands come with it",
+		regexp.MustCompile(`/(outbound|domain)[a-z-]*(/|$)`)},
+	{"monitoring charts", "to do: the API for them is still being built; a terminal will get the numbers, not the drawing",
+		regexp.MustCompile(`/(metrics|charts|monitoring)(/|$)`)},
+}
+
+func signedIn(t *testing.T, f *fake) {
+	t.Helper()
+	if err := keyring.Set("berth", f.URL, cliToken); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestEveryOperationHasACommand(t *testing.T) {
+	called := map[string]bool{}
+	for _, format := range []string{"text", "json"} {
+		for _, tc := range commands {
+			t.Run(format+" "+tc.args, func(t *testing.T) {
+				f := newFake(t)
+				if !strings.HasPrefix(tc.args, "login") {
+					signedIn(t, f)
+				}
+				r := run(t, tc.stdin, append(strings.Fields(tc.args), "-o", format))
+				if format == "text" {
+					ok(t, r, tc.prints)
+				} else if ok(t, r, ""); !json.Valid([]byte(r.out)) {
+					t.Fatalf("not JSON:\n%s", r.out)
+				}
+				if len(f.calls(tc.op)) == 0 {
+					t.Fatalf("%q never called %s", tc.args, tc.op)
+				}
+				for _, q := range f.requests {
+					called[q.op] = true
+				}
+			})
+		}
+	}
+
+	for path, item := range contract(t).Paths.Map() {
+		for method, op := range item.Operations() {
+			i := slices.IndexFunc(omitted, func(o struct {
+				name, reason string
+				path         *regexp.Regexp
+			}) bool {
+				return o.path.MatchString(path)
+			})
+			switch {
+			case called[op.OperationID] && i >= 0:
+				t.Errorf("%s has a command now; take %q off the omitted list", op.OperationID, omitted[i].name)
+			case !called[op.OperationID] && i < 0:
+				t.Errorf("%s %s (%s) has no command. Add one, or add it to omitted with a reason.", method, path, op.OperationID)
+			}
+		}
+	}
+	for _, o := range omitted {
+		if o.reason == "" {
+			t.Errorf("%s is left out without a reason", o.name)
+		}
+	}
+}
+
+// Every command that does something must be in the table, so none ships without being run once.
+func TestEveryCommandIsInTheTable(t *testing.T) {
+	c := &command{}
+	var walk func(prefix string, use []string)
+	walk = func(prefix string, use []string) {
+		cmd, _, err := c.root().Find(use)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, sub := range cmd.Commands() {
+			if sub.Name() == "help" || sub.Name() == "completion" {
+				continue
+			}
+			name := strings.TrimSpace(prefix + " " + sub.Name())
+			if sub.HasSubCommands() {
+				walk(name, append(slices.Clone(use), sub.Name()))
+				continue
+			}
+			if !slices.ContainsFunc(commands, func(tc struct{ args, stdin, op, prints string }) bool {
+				return tc.args == name || strings.HasPrefix(tc.args, name+" ")
+			}) {
+				t.Errorf("berth %s is not in the table", name)
+			}
+		}
+	}
+	walk("", nil)
+}

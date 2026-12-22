@@ -1,0 +1,292 @@
+package cli
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/getkin/kin-openapi/openapi3"
+	"github.com/getkin/kin-openapi/openapi3filter"
+	"github.com/getkin/kin-openapi/routers/gorillamux"
+	"github.com/zalando/go-keyring"
+
+	"github.com/Goclever-Private-Limited/berth-cli/internal/api"
+)
+
+const (
+	cliToken     = "dplc_test"
+	projectToken = "dpl_test"
+	id1          = "11111111-1111-4111-8111-111111111111"
+	id2          = "22222222-2222-4222-8222-222222222222"
+)
+
+func contract(t *testing.T) *openapi3.T {
+	t.Helper()
+	doc, err := openapi3.NewLoader().LoadFromFile("../../openapi/deployer.v1.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return doc
+}
+
+// answer is what the fake API says to one request.
+type answer struct {
+	status int
+	body   string
+}
+
+// request is one call the fake API received.
+type request struct {
+	op, method, path, body string
+	header                 http.Header
+}
+
+// fake is an API that holds every request, and every answer it gives, to the contract.
+type fake struct {
+	*httptest.Server
+	t *testing.T
+
+	mu       sync.Mutex
+	requests []request
+	answers  map[string][]answer // by operation; the last one repeats
+}
+
+func newFake(t *testing.T) *fake {
+	t.Helper()
+	keyring.MockInit()
+	home := t.TempDir()
+	for k, v := range map[string]string{"HOME": home, "XDG_CONFIG_HOME": home, "AppData": home,
+		envToken: "", envProject: "", envApp: "", envEnvironment: ""} {
+		t.Setenv(k, v)
+	}
+	doc := contract(t)
+	doc.Servers = nil
+	router, err := gorillamux.NewRouter(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &fake{t: t, answers: map[string][]answer{}}
+	for op, body := range defaults {
+		f.answers[op] = []answer{{0, body}}
+	}
+	f.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/idp/") {
+			f.idp(w, r)
+			return
+		}
+		raw, _ := io.ReadAll(r.Body)
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+		route, params, err := router.FindRoute(r)
+		if err != nil {
+			t.Errorf("%s %s is not in the contract: %v", r.Method, r.URL.Path, err)
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		in := &openapi3filter.RequestValidationInput{Request: r, PathParams: params, Route: route,
+			Options: &openapi3filter.Options{AuthenticationFunc: authenticate}}
+		if err := openapi3filter.ValidateRequest(r.Context(), in); err != nil {
+			t.Errorf("%s breaks the contract: %v", route.Operation.OperationID, err)
+		}
+		op := route.Operation.OperationID
+		f.mu.Lock()
+		f.requests = append(f.requests, request{op, r.Method, r.URL.RequestURI(), string(raw), r.Header.Clone()})
+		queue := f.answers[op]
+		a := answer{0, ""}
+		if len(queue) > 0 {
+			a = queue[0]
+		}
+		if len(queue) > 1 {
+			f.answers[op] = queue[1:]
+		}
+		f.mu.Unlock()
+		if a.status == 0 {
+			for _, s := range []int{200, 201, 202, 204} {
+				if route.Operation.Responses.Status(s) != nil {
+					a.status = s
+				}
+			}
+		}
+		a.body = strings.ReplaceAll(a.body, "$URL", f.URL)
+		w.Header().Set("Content-Type", "application/json")
+		if a.status < 500 && a.status != http.StatusUpgradeRequired {
+			if err := openapi3filter.ValidateResponse(r.Context(), (&openapi3filter.ResponseValidationInput{
+				RequestValidationInput: in, Status: a.status, Header: w.Header()}).SetBodyBytes([]byte(a.body))); err != nil {
+				t.Errorf("the fake answer to %s breaks the contract: %v", op, err)
+			}
+		}
+		w.WriteHeader(a.status)
+		_, _ = io.WriteString(w, a.body)
+	}))
+	t.Cleanup(f.Close)
+	t.Setenv(envURL, f.URL)
+	return f
+}
+
+func authenticate(_ context.Context, in *openapi3filter.AuthenticationInput) error {
+	want := map[string]string{"cli": cliToken, "token": projectToken}[in.SecuritySchemeName]
+	if in.RequestValidationInput.Request.Header.Get("Authorization") != "Bearer "+want {
+		return errors.New("wrong token for " + in.SecuritySchemeName)
+	}
+	return nil
+}
+
+// idp is the sign-in service of a device login: pending once, then approved.
+func (f *fake) idp(w http.ResponseWriter, r *http.Request) {
+	_ = r.ParseForm()
+	f.mu.Lock()
+	polls := 0
+	for _, q := range f.requests {
+		if q.op == r.URL.Path {
+			polls++
+		}
+	}
+	f.requests = append(f.requests, request{op: r.URL.Path, method: r.Method, body: r.Form.Encode(), header: r.Header.Clone()})
+	f.mu.Unlock()
+	switch {
+	case r.URL.Path == "/idp/device":
+		_, _ = io.WriteString(w, `{"device_code":"dev","user_code":"123-456","verification_uri":"`+f.URL+`/idp/go","verification_uri_complete":"`+f.URL+`/idp/go?code=123","expires_in":600,"interval":1}`)
+	case polls == 0:
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"error":"authorization_pending"}`)
+	default:
+		_, _ = io.WriteString(w, `{"id_token":"the-id-token"}`)
+	}
+}
+
+func (f *fake) on(op string, answers ...answer) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.answers[op] = answers
+}
+
+func (f *fake) calls(op string) []request {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []request
+	for _, r := range f.requests {
+		if r.op == op {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// result is what one run of the CLI did.
+type result struct {
+	code     int
+	out, err string
+	opened   []string
+}
+
+type option func(*command)
+
+func typing(password string) option {
+	return func(c *command) {
+		c.interactive = true
+		c.readPassword = func() (string, error) { return password, nil }
+	}
+}
+
+func run(t *testing.T, stdin string, args []string, options ...option) result {
+	t.Helper()
+	var out, errOut bytes.Buffer
+	r := result{}
+	c := &command{version: "1.2.3", in: strings.NewReader(stdin), out: &out, err: &errOut, http: api.HTTPClient(),
+		openBrowser:  func(u string) error { r.opened = append(r.opened, u); return nil },
+		readPassword: func() (string, error) { return "", errors.New("nobody is typing") },
+		sleep:        func(ctx context.Context, _ time.Duration) error { return context.Cause(ctx) }}
+	for _, o := range options {
+		o(c)
+	}
+	r.code = c.run(context.Background(), args)
+	r.out, r.err = out.String(), errOut.String()
+	return r
+}
+
+func ok(t *testing.T, r result, want string) {
+	t.Helper()
+	if r.code != 0 || !strings.Contains(r.out, want) {
+		t.Fatalf("want success with %q, got exit %d\nstdout: %s\nstderr: %s", want, r.code, r.out, r.err)
+	}
+}
+
+func fails(t *testing.T, r result, want string) {
+	t.Helper()
+	if r.code == 0 || !strings.Contains(r.err, want) {
+		t.Fatalf("want a failure with %q, got exit %d\nstdout: %s\nstderr: %s", want, r.code, r.out, r.err)
+	}
+}
+
+func apiError(code, message string) string {
+	b, _ := json.Marshal(map[string]any{"error": map[string]string{"code": code, "message": message, "request_id": "r1"}})
+	return string(b)
+}
+
+func deploy(state, extra string) string {
+	return `{"id":"` + id1 + `","app":"web","environment":"staging","image":"ghcr.io/acme/web:v1","digest":"","state":"` + state + `",
+"port":3000,"health_path":"/up","cpu_millis":500,"memory_mb":1024,"write_to_disk":true,"requested_by":{"kind":"user","name":"Sam"},
+"source":"cli","promoted_from":null,"created_at":"2026-01-02T03:04:05Z","started_at":null,"finished_at":null` + extra + `}`
+}
+
+const (
+	at      = `"2026-01-02T03:04:05Z"`
+	user    = `{"id":"` + id1 + `","email":"sam@example.com","name":"Sam","created_at":` + at + `}`
+	project = `{"name":"shop","display_name":"Shop","created_at":` + at + `,"role":"owner","permissions":["project.view","deploy"],"environments":[{"name":"production"},{"name":"staging"}]}`
+	app     = `{"name":"web","created_at":` + at + `,"addresses":{"production":"https://web.example.com","staging":"https://web-staging.example.com"}}`
+	member  = `{"user_id":"` + id1 + `","email":"sam@example.com","name":"Sam","role":"developer","is_you":false,"joined_at":` + at + `}`
+	invited = `{"id":"` + id1 + `","email":"kim@example.com","role":"viewer","status":"pending","invited_by_name":"Sam","created_at":` + at + `,"expires_at":` + at + `,"sent_at":null}`
+	token   = `{"id":"` + id1 + `","name":"ci","hint":"abcd","role":"developer","environment":null,"created_by_name":"Sam","created_at":` + at + `,"expires_at":` + at + `,"last_used_at":null}`
+	saved   = `{"configured":true,"kind":"github","host":"ghcr.io","username":"octocat","updated_at":` + at + `}`
+	logs    = `{"copy":"web-1","previous":false,"truncated":false,"lines":[{"at":` + at + `,"text":"hello"}]}`
+)
+
+// defaults is the answer to each operation that has one.
+var defaults = map[string]string{
+	"getCliSignIn":           `{"client_id":"the-cli","device_authorization_url":"$URL/idp/device","token_url":"$URL/idp/token","scopes":["openid","email"]}`,
+	"createCliSession":       `{"token":"` + cliToken + `","expires_at":` + at + `,"user":` + user + `}`,
+	"getCliSupport":          `{"minimum_version":"0.1.0"}`,
+	"logout":                 `{"end_session_url":""}`,
+	"logoutAll":              `{"end_session_url":""}`,
+	"getMe":                  user,
+	"listProjects":           `{"items":[{"name":"shop","display_name":"Shop","role":"owner","created_at":` + at + `}]}`,
+	"createProject":          project,
+	"getProject":             project,
+	"updateProject":          project,
+	"listEnvironments":       `{"items":[{"name":"production"},{"name":"staging"}]}`,
+	"getEnvironment":         `{"name":"staging"}`,
+	"listApps":               `{"items":[` + app + `]}`,
+	"createApp":              app,
+	"listDeploys":            `{"items":[` + deploy("live", "") + `],"next_before":"` + id2 + `"}`,
+	"startDeploy":            deploy("queued", ""),
+	"getDeploy":              deploy("live", ""),
+	"cancelDeploy":           deploy("cancelled", ""),
+	"promoteRelease":         deploy("queued", ""),
+	"rollbackRelease":        deploy("queued", ""),
+	"getAppStatus":           `{"environment":"staging","deployed":true,"desired":1,"updated":1,"ready":1,"available":1,"copies":[{"name":"web-1","phase":"running","ready":true,"restarts":2,"started_at":` + at + `}]}`,
+	"readLogs":               logs,
+	"listVariables":          `{"items":[{"name":"LOG_LEVEL","secret":false,"value":"debug","updated_at":` + at + `},{"name":"API_KEY","secret":true,"value":null,"updated_at":` + at + `}]}`,
+	"setVariable":            `{"variable":{"name":"LOG_LEVEL","secret":false,"value":"debug","updated_at":` + at + `},"deploy":null}`,
+	"setSecret":              `{"variable":{"name":"API_KEY","secret":true,"value":null,"updated_at":` + at + `},"deploy":` + deploy("queued", "") + `}`,
+	"importVariables":        `{"imported":2,"deploy":null}`,
+	"getRegistryCredential":  saved,
+	"setRegistryCredential":  saved,
+	"testRegistryCredential": `{"ok":true,"message":"The image can be pulled."}`,
+	"listMembers":            `{"items":[` + member + `]}`,
+	"updateMember":           member,
+	"listInvitations":        `{"items":[` + invited + `]}`,
+	"createInvitation":       invited,
+	"resendInvitation":       invited,
+	"previewInvitation":      `{"project_name":"shop","project_display_name":"Shop","role":"viewer","email":"kim@example.com","email_matches":false,"invited_by_name":"Sam","expires_at":` + at + `}`,
+	"acceptInvitation":       project,
+	"listTokens":             `{"items":[` + token + `]}`,
+	"createToken":            `{"token":` + token + `,"secret":"dpl_shown-once"}`,
+	"listProjectAudit":       `{"items":[{"id":7,"occurred_at":` + at + `,"actor_type":"user","actor_label":"sam@example.com","source":"cli","action":"app.create","target_type":"app","target_label":"web","details":{"a":1},"project_name":"shop"}],"next_before":7}`,
+}

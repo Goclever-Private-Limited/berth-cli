@@ -1,0 +1,44 @@
+# Copy to .gitlab-ci.yml. Every push to the default branch builds a private image and deploys it to staging; the job
+# fails when the release does not start.
+#
+# Set up once:
+#   - CI/CD variables: DEPLOYER_TOKEN (masked and protected; a token from "berth tokens create gitlab --project shop"),
+#     DEPLOYER_API_URL, DEPLOYER_PROJECT and DEPLOYER_APP
+#   - the registry login, from your own machine, with a deploy token that has read_registry:
+#       berth registry set --kind gitlab --username <deploy token user> --project shop --app web
+stages: [build, deploy]
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+build:
+  stage: build
+  image: docker:29
+  services: ["docker:29-dind"]
+  script:
+    - printf %s "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    - docker build -t "$IMAGE" .
+    - docker push "$IMAGE"
+
+deploy:
+  stage: deploy
+  image: debian:13-slim
+  resource_group: staging
+  environment: staging
+  variables:
+    DEPLOYER_ENVIRONMENT: staging
+  before_script:
+    - apt-get update -qq && apt-get install -qqy ca-certificates curl
+    - base=https://github.com/Goclever-Private-Limited/berth-cli/releases/latest/download
+    - cd /tmp && curl -fsSLO "$base/berth_linux_amd64.tar.gz" && curl -fsSLO "$base/checksums.txt"
+    - sha256sum --check --strict --ignore-missing checksums.txt
+    - tar -xzf berth_linux_amd64.tar.gz -C /usr/local/bin berth
+  script:
+    - berth deploy "$IMAGE" --wait
+    - berth variables set RELEASE "$CI_COMMIT_SHA"
+    - berth deploys wait
+    - berth status
