@@ -95,8 +95,8 @@ DEPLOYER_PROJECT, DEPLOYER_APP and DEPLOYER_ENVIRONMENT stand in for --project, 
 	root.AddCommand(
 		c.loginCmd(), c.logoutCmd(), c.whoamiCmd(), c.versionCmd(),
 		c.projectsCmd(), c.environmentsCmd(), c.appsCmd(),
-		c.deployCmd(), c.deploysCmd(), c.promoteCmd(), c.rollbackCmd(), c.statusCmd(), c.logsCmd(),
-		c.variablesCmd(), c.secretsCmd(), c.registryCmd(),
+		c.deployCmd(), c.deploysCmd(), c.promoteCmd(), c.rollbackCmd(), c.statusCmd(), c.logsCmd(), c.metricsCmd(),
+		c.variablesCmd(), c.secretsCmd(), c.registryCmd(), c.domainsCmd(),
 		c.membersCmd(), c.invitationsCmd(), c.tokensCmd(), c.auditCmd(),
 	)
 	return root
@@ -156,6 +156,10 @@ func (c *command) appFlags(cmd *cobra.Command) {
 
 func (c *command) environmentFlags(cmd *cobra.Command) {
 	c.appFlags(cmd)
+	c.environmentFlag(cmd)
+}
+
+func (c *command) environmentFlag(cmd *cobra.Command) {
 	cmd.Flags().StringVarP(&c.environment, "env", "e", "", "environment, staging or production (default: "+envEnvironment+")")
 }
 

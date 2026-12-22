@@ -245,8 +245,19 @@ const (
 	invited = `{"id":"` + id1 + `","email":"kim@example.com","role":"viewer","status":"pending","invited_by_name":"Sam","created_at":` + at + `,"expires_at":` + at + `,"sent_at":null}`
 	token   = `{"id":"` + id1 + `","name":"ci","hint":"abcd","role":"developer","environment":null,"created_by_name":"Sam","created_at":` + at + `,"expires_at":` + at + `,"last_used_at":null}`
 	saved   = `{"configured":true,"kind":"github","host":"ghcr.io","username":"octocat","updated_at":` + at + `}`
+	domain  = `{"id":"` + id1 + `","domain":"api.example.com","state":"pending","preapproved":false,"reason":"Rates","note":"","requested_by":"Sam","requested_at":` + at + `}`
+	refused = `{"id":"` + id2 + `","domain":"api.example.com","state":"refused","preapproved":false,"reason":"","note":"Say\nwhy.","requested_by":"Sam","requested_at":` + at + `,"decided_at":` + at + `}`
 	logs    = `{"copy":"web-1","previous":false,"truncated":false,"lines":[{"at":` + at + `,"text":"hello"}]}`
 )
+
+// metrics has a chart in every state, and among the points a zero and one that was not recorded.
+const metrics = `{"environment":"staging","range":"24h","step_seconds":300,"peak_seconds":300,"generated_at":` + at + `,
+"timestamps":["2026-01-02T03:00:00Z","2026-01-02T03:05:00Z","2026-01-02T03:10:00Z"],"requests_total":0,"error_share":null,"charts":[
+{"id":"request_rate","unit":"per_second","state":"has_data","series":[{"id":"total","values":[0,1.5,null]}]},
+{"id":"error_share","unit":"share","state":"no_data","series":[]},
+{"id":"response_time","unit":"seconds","state":"query_failed","series":[]},
+{"id":"cpu","unit":"vcpu","state":"has_data","limit":2,"series":[{"id":"average","values":[0,0,0]},{"id":"peak","values":[null,null,null]}]},
+{"id":"database_size","unit":"bytes","state":"not_available","series":[]}]}`
 
 // defaults is the answer to each operation that has one.
 var defaults = map[string]string{
@@ -272,6 +283,10 @@ var defaults = map[string]string{
 	"rollbackRelease":        deploy("queued", ""),
 	"getAppStatus":           `{"environment":"staging","deployed":true,"desired":1,"updated":1,"ready":1,"available":1,"copies":[{"name":"web-1","phase":"running","ready":true,"restarts":2,"started_at":` + at + `}]}`,
 	"readLogs":               logs,
+	"listOutboundDomains":    `{"items":[` + refused + `,` + domain + `],"preapproved":["*.stripe.com"]}`,
+	"addOutboundDomain":      domain,
+	"listBlockedDomains":     `{"proxy":true,"items":[{"host":"api.example.com","reason":"not_approved","count":3,"last_at":` + at + `,"requestable":true}]}`,
+	"getProjectMetrics":      metrics,
 	"listVariables":          `{"items":[{"name":"LOG_LEVEL","secret":false,"value":"debug","updated_at":` + at + `},{"name":"API_KEY","secret":true,"value":null,"updated_at":` + at + `}]}`,
 	"setVariable":            `{"variable":{"name":"LOG_LEVEL","secret":false,"value":"debug","updated_at":` + at + `},"deploy":null}`,
 	"setSecret":              `{"variable":{"name":"API_KEY","secret":true,"value":null,"updated_at":` + at + `},"deploy":` + deploy("queued", "") + `}`,

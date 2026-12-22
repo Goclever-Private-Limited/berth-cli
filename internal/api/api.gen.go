@@ -61,6 +61,33 @@ func (e AuditEntrySource) Valid() bool {
 	}
 }
 
+// Defines values for BlockedDomainReason.
+const (
+	NotApproved    BlockedDomainReason = "not_approved"
+	NotHttps       BlockedDomainReason = "not_https"
+	Other          BlockedDomainReason = "other"
+	PortNot443     BlockedDomainReason = "port_not_443"
+	PrivateAddress BlockedDomainReason = "private_address"
+)
+
+// Valid indicates whether the value is a known member of the BlockedDomainReason enum.
+func (e BlockedDomainReason) Valid() bool {
+	switch e {
+	case NotApproved:
+		return true
+	case NotHttps:
+		return true
+	case Other:
+		return true
+	case PortNot443:
+		return true
+	case PrivateAddress:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeploySource.
 const (
 	DeploySourceCli      DeploySource = "cli"
@@ -130,6 +157,30 @@ func (e DeployState) Valid() bool {
 	}
 }
 
+// Defines values for DomainState.
+const (
+	DomainStateApproved DomainState = "approved"
+	DomainStatePending  DomainState = "pending"
+	DomainStateRefused  DomainState = "refused"
+	DomainStateRemoved  DomainState = "removed"
+)
+
+// Valid indicates whether the value is a known member of the DomainState enum.
+func (e DomainState) Valid() bool {
+	switch e {
+	case DomainStateApproved:
+		return true
+	case DomainStatePending:
+		return true
+	case DomainStateRefused:
+		return true
+	case DomainStateRemoved:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnvironmentName.
 const (
 	Production EnvironmentName = "production"
@@ -150,16 +201,169 @@ func (e EnvironmentName) Valid() bool {
 
 // Defines values for InvitationStatus.
 const (
-	Expired InvitationStatus = "expired"
-	Pending InvitationStatus = "pending"
+	InvitationStatusExpired InvitationStatus = "expired"
+	InvitationStatusPending InvitationStatus = "pending"
 )
 
 // Valid indicates whether the value is a known member of the InvitationStatus enum.
 func (e InvitationStatus) Valid() bool {
 	switch e {
-	case Expired:
+	case InvitationStatusExpired:
 		return true
-	case Pending:
+	case InvitationStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MetricChartId.
+const (
+	MetricChartIdCopies         MetricChartId = "copies"
+	MetricChartIdCpu            MetricChartId = "cpu"
+	MetricChartIdDatabaseSize   MetricChartId = "database_size"
+	MetricChartIdErrorShare     MetricChartId = "error_share"
+	MetricChartIdMemory         MetricChartId = "memory"
+	MetricChartIdRequestRate    MetricChartId = "request_rate"
+	MetricChartIdResponseTime   MetricChartId = "response_time"
+	MetricChartIdTemporaryFiles MetricChartId = "temporary_files"
+)
+
+// Valid indicates whether the value is a known member of the MetricChartId enum.
+func (e MetricChartId) Valid() bool {
+	switch e {
+	case MetricChartIdCopies:
+		return true
+	case MetricChartIdCpu:
+		return true
+	case MetricChartIdDatabaseSize:
+		return true
+	case MetricChartIdErrorShare:
+		return true
+	case MetricChartIdMemory:
+		return true
+	case MetricChartIdRequestRate:
+		return true
+	case MetricChartIdResponseTime:
+		return true
+	case MetricChartIdTemporaryFiles:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MetricChartState.
+const (
+	HasData      MetricChartState = "has_data"
+	NoData       MetricChartState = "no_data"
+	NotAvailable MetricChartState = "not_available"
+	QueryFailed  MetricChartState = "query_failed"
+)
+
+// Valid indicates whether the value is a known member of the MetricChartState enum.
+func (e MetricChartState) Valid() bool {
+	switch e {
+	case HasData:
+		return true
+	case NoData:
+		return true
+	case NotAvailable:
+		return true
+	case QueryFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MetricChartUnit.
+const (
+	MetricChartUnitBytes     MetricChartUnit = "bytes"
+	MetricChartUnitCopies    MetricChartUnit = "copies"
+	MetricChartUnitPerSecond MetricChartUnit = "per_second"
+	MetricChartUnitSeconds   MetricChartUnit = "seconds"
+	MetricChartUnitShare     MetricChartUnit = "share"
+	MetricChartUnitVcpu      MetricChartUnit = "vcpu"
+)
+
+// Valid indicates whether the value is a known member of the MetricChartUnit enum.
+func (e MetricChartUnit) Valid() bool {
+	switch e {
+	case MetricChartUnitBytes:
+		return true
+	case MetricChartUnitCopies:
+		return true
+	case MetricChartUnitPerSecond:
+		return true
+	case MetricChartUnitSeconds:
+		return true
+	case MetricChartUnitShare:
+		return true
+	case MetricChartUnitVcpu:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MetricRange.
+const (
+	N180d MetricRange = "180d"
+	N1h   MetricRange = "1h"
+	N24h  MetricRange = "24h"
+	N30d  MetricRange = "30d"
+	N6h   MetricRange = "6h"
+	N7d   MetricRange = "7d"
+)
+
+// Valid indicates whether the value is a known member of the MetricRange enum.
+func (e MetricRange) Valid() bool {
+	switch e {
+	case N180d:
+		return true
+	case N1h:
+		return true
+	case N24h:
+		return true
+	case N30d:
+		return true
+	case N6h:
+		return true
+	case N7d:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MetricSeriesId.
+const (
+	Average MetricSeriesId = "average"
+	Fewest  MetricSeriesId = "fewest"
+	Most    MetricSeriesId = "most"
+	Peak    MetricSeriesId = "peak"
+	Slowest MetricSeriesId = "slowest"
+	Total   MetricSeriesId = "total"
+	Typical MetricSeriesId = "typical"
+)
+
+// Valid indicates whether the value is a known member of the MetricSeriesId enum.
+func (e MetricSeriesId) Valid() bool {
+	switch e {
+	case Average:
+		return true
+	case Fewest:
+		return true
+	case Most:
+		return true
+	case Peak:
+		return true
+	case Slowest:
+		return true
+	case Total:
+		return true
+	case Typical:
 		return true
 	default:
 		return false
@@ -336,6 +540,24 @@ type AuditPage struct {
 	NextBefore *int64       `json:"next_before"`
 }
 
+// BlockedDomain defines model for BlockedDomain.
+type BlockedDomain struct {
+	Count       int                 `json:"count"`
+	Host        string              `json:"host"`
+	LastAt      time.Time           `json:"last_at"`
+	Reason      BlockedDomainReason `json:"reason"`
+	Requestable bool                `json:"requestable"`
+}
+
+// BlockedDomainReason defines model for BlockedDomain.Reason.
+type BlockedDomainReason string
+
+// BlockedDomainList defines model for BlockedDomainList.
+type BlockedDomainList struct {
+	Items []BlockedDomain `json:"items"`
+	Proxy bool            `json:"proxy"`
+}
+
 // CliSession defines model for CliSession.
 type CliSession struct {
 	ExpiresAt time.Time `json:"expires_at"`
@@ -455,6 +677,9 @@ type DeployList struct {
 // DeployState defines model for DeployState.
 type DeployState string
 
+// DomainState defines model for DomainState.
+type DomainState string
+
 // Environment defines model for Environment.
 type Environment struct {
 	Name EnvironmentName `json:"name"`
@@ -547,8 +772,64 @@ type MemberList struct {
 	Items []Member `json:"items"`
 }
 
+// MetricChart defines model for MetricChart.
+type MetricChart struct {
+	Id     MetricChartId    `json:"id"`
+	Limit  *float64         `json:"limit,omitempty"`
+	Series []MetricSeries   `json:"series"`
+	State  MetricChartState `json:"state"`
+	Unit   MetricChartUnit  `json:"unit"`
+}
+
+// MetricChartId defines model for MetricChart.Id.
+type MetricChartId string
+
+// MetricChartState defines model for MetricChart.State.
+type MetricChartState string
+
+// MetricChartUnit defines model for MetricChart.Unit.
+type MetricChartUnit string
+
+// MetricRange defines model for MetricRange.
+type MetricRange string
+
+// MetricSeries defines model for MetricSeries.
+type MetricSeries struct {
+	Id     MetricSeriesId `json:"id"`
+	Values []*float64     `json:"values"`
+}
+
+// MetricSeriesId defines model for MetricSeries.Id.
+type MetricSeriesId string
+
 // Name defines model for Name.
 type Name = string
+
+// OutboundDomain defines model for OutboundDomain.
+type OutboundDomain struct {
+	AllowedDomain *string            `json:"allowed_domain,omitempty"`
+	DecidedAt     *time.Time         `json:"decided_at,omitempty"`
+	Domain        string             `json:"domain"`
+	Id            openapi_types.UUID `json:"id"`
+	Note          string             `json:"note"`
+	Preapproved   bool               `json:"preapproved"`
+	Reason        string             `json:"reason"`
+	RequestedAt   time.Time          `json:"requested_at"`
+	RequestedBy   string             `json:"requested_by"`
+	State         DomainState        `json:"state"`
+}
+
+// OutboundDomainInput defines model for OutboundDomainInput.
+type OutboundDomainInput struct {
+	Domain string  `json:"domain"`
+	Reason *string `json:"reason,omitempty"`
+}
+
+// OutboundDomainList defines model for OutboundDomainList.
+type OutboundDomainList struct {
+	Items       []OutboundDomain `json:"items"`
+	Preapproved []string         `json:"preapproved"`
+}
 
 // Permission defines model for Permission.
 type Permission string
@@ -566,6 +847,20 @@ type Project struct {
 // ProjectList defines model for ProjectList.
 type ProjectList struct {
 	Items []ProjectSummary `json:"items"`
+}
+
+// ProjectMetrics defines model for ProjectMetrics.
+type ProjectMetrics struct {
+	App           *string         `json:"app,omitempty"`
+	Charts        []MetricChart   `json:"charts"`
+	Environment   EnvironmentName `json:"environment"`
+	ErrorShare    *float64        `json:"error_share"`
+	GeneratedAt   time.Time       `json:"generated_at"`
+	PeakSeconds   int             `json:"peak_seconds"`
+	Range         MetricRange     `json:"range"`
+	RequestsTotal *float64        `json:"requests_total"`
+	StepSeconds   int             `json:"step_seconds"`
+	Timestamps    []time.Time     `json:"timestamps"`
 }
 
 // ProjectSummary defines model for ProjectSummary.
@@ -712,6 +1007,9 @@ type Confirm = string
 // DeployIDPath defines model for DeployIDPath.
 type DeployIDPath = openapi_types.UUID
 
+// DomainIDPath defines model for DomainIDPath.
+type DomainIDPath = openapi_types.UUID
+
 // EnvironmentPath defines model for EnvironmentPath.
 type EnvironmentPath = EnvironmentName
 
@@ -784,6 +1082,12 @@ type ListProjectAuditParams struct {
 	Limit  *AuditLimit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetProjectMetricsParams defines parameters for GetProjectMetrics.
+type GetProjectMetricsParams struct {
+	Range *MetricRange `form:"range,omitempty" json:"range,omitempty"`
+	App   *string      `form:"app,omitempty" json:"app,omitempty"`
+}
+
 // CreateCliSessionJSONRequestBody defines body for CreateCliSession for application/json ContentType.
 type CreateCliSessionJSONRequestBody = CreateCliSession
 
@@ -804,6 +1108,9 @@ type CreateAppJSONRequestBody = CreateApp
 
 // StartDeployJSONRequestBody defines body for StartDeploy for application/json ContentType.
 type StartDeployJSONRequestBody = DeployInput
+
+// AddOutboundDomainJSONRequestBody defines body for AddOutboundDomain for application/json ContentType.
+type AddOutboundDomainJSONRequestBody = OutboundDomainInput
 
 // RollbackReleaseJSONRequestBody defines body for RollbackRelease for application/json ContentType.
 type RollbackReleaseJSONRequestBody = RollbackInput
@@ -984,6 +1291,9 @@ type ClientInterface interface {
 	// DeleteApp performs a DELETE /v1/projects/{project}/apps/{app} (the `DeleteApp` operationId) request.
 	DeleteApp(ctx context.Context, project ProjectPath, app AppPath, params *DeleteAppParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListBlockedDomains performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/blocked-domains (the `ListBlockedDomains` operationId) request.
+	ListBlockedDomains(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListDeploys performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/deploys (the `ListDeploys` operationId) request.
 	ListDeploys(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, params *ListDeploysParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1000,6 +1310,20 @@ type ClientInterface interface {
 
 	// CancelDeploy performs a POST /v1/projects/{project}/apps/{app}/environments/{environment}/deploys/{deploy_id}/cancel (the `CancelDeploy` operationId) request.
 	CancelDeploy(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, deployId DeployIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListOutboundDomains performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `ListOutboundDomains` operationId) request.
+	ListOutboundDomains(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddOutboundDomainWithBody performs a POST /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `AddOutboundDomain` operationId) request,
+	// with any type of body and a specified content type.
+	AddOutboundDomainWithBody(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddOutboundDomain performs a POST /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `AddOutboundDomain` operationId) request.
+	// Takes a body of the `application/json` content type.
+	AddOutboundDomain(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, body AddOutboundDomainJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RemoveOutboundDomain performs a DELETE /v1/projects/{project}/apps/{app}/environments/{environment}/domains/{domain_id} (the `RemoveOutboundDomain` operationId) request.
+	RemoveOutboundDomain(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, domainId DomainIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ReadLogs performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/logs (the `ReadLogs` operationId) request.
 	ReadLogs(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, params *ReadLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1081,6 +1405,9 @@ type ClientInterface interface {
 
 	// GetEnvironment performs a GET /v1/projects/{project}/environments/{environment} (the `GetEnvironment` operationId) request.
 	GetEnvironment(ctx context.Context, project ProjectPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetProjectMetrics performs a GET /v1/projects/{project}/environments/{environment}/metrics (the `GetProjectMetrics` operationId) request.
+	GetProjectMetrics(ctx context.Context, project ProjectPath, environment EnvironmentPath, params *GetProjectMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListInvitations performs a GET /v1/projects/{project}/invitations (the `ListInvitations` operationId) request.
 	ListInvitations(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1429,6 +1756,19 @@ func (c *Client) DeleteApp(ctx context.Context, project ProjectPath, app AppPath
 	return c.Client.Do(req)
 }
 
+// ListBlockedDomains performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/blocked-domains (the `ListBlockedDomains` operationId) request.
+func (c *Client) ListBlockedDomains(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBlockedDomainsRequest(c.Server, project, app, environment)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListDeploys performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/deploys (the `ListDeploys` operationId) request.
 func (c *Client) ListDeploys(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, params *ListDeploysParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListDeploysRequest(c.Server, project, app, environment, params)
@@ -1486,6 +1826,60 @@ func (c *Client) GetDeploy(ctx context.Context, project ProjectPath, app AppPath
 // CancelDeploy performs a POST /v1/projects/{project}/apps/{app}/environments/{environment}/deploys/{deploy_id}/cancel (the `CancelDeploy` operationId) request.
 func (c *Client) CancelDeploy(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, deployId DeployIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCancelDeployRequest(c.Server, project, app, environment, deployId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListOutboundDomains performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `ListOutboundDomains` operationId) request.
+func (c *Client) ListOutboundDomains(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListOutboundDomainsRequest(c.Server, project, app, environment)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AddOutboundDomainWithBody performs a POST /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `AddOutboundDomain` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) AddOutboundDomainWithBody(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddOutboundDomainRequestWithBody(c.Server, project, app, environment, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AddOutboundDomain performs a POST /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `AddOutboundDomain` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) AddOutboundDomain(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, body AddOutboundDomainJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddOutboundDomainRequest(c.Server, project, app, environment, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RemoveOutboundDomain performs a DELETE /v1/projects/{project}/apps/{app}/environments/{environment}/domains/{domain_id} (the `RemoveOutboundDomain` operationId) request.
+func (c *Client) RemoveOutboundDomain(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, domainId DomainIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRemoveOutboundDomainRequest(c.Server, project, app, environment, domainId)
 	if err != nil {
 		return nil, err
 	}
@@ -1797,6 +2191,19 @@ func (c *Client) ListEnvironments(ctx context.Context, project ProjectPath, reqE
 // GetEnvironment performs a GET /v1/projects/{project}/environments/{environment} (the `GetEnvironment` operationId) request.
 func (c *Client) GetEnvironment(ctx context.Context, project ProjectPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetEnvironmentRequest(c.Server, project, environment)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetProjectMetrics performs a GET /v1/projects/{project}/environments/{environment}/metrics (the `GetProjectMetrics` operationId) request.
+func (c *Client) GetProjectMetrics(ctx context.Context, project ProjectPath, environment EnvironmentPath, params *GetProjectMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetProjectMetricsRequest(c.Server, project, environment, params)
 	if err != nil {
 		return nil, err
 	}
@@ -2600,6 +3007,54 @@ func NewDeleteAppRequest(server string, project ProjectPath, app AppPath, params
 	return req, nil
 }
 
+// NewListBlockedDomainsRequest constructs an http.Request for the ListBlockedDomains method
+func NewListBlockedDomainsRequest(server string, project ProjectPath, app AppPath, environment EnvironmentPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "app", app, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/apps/" + pathParam1 + "/environments/" + pathParam2 + "/blocked-domains"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListDeploysRequest constructs an http.Request for the ListDeploys method
 func NewListDeploysRequest(server string, project ProjectPath, app AppPath, environment EnvironmentPath, params *ListDeploysParams) (*http.Request, error) {
 	var err error
@@ -2866,6 +3321,170 @@ func NewCancelDeployRequest(server string, project ProjectPath, app AppPath, env
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListOutboundDomainsRequest constructs an http.Request for the ListOutboundDomains method
+func NewListOutboundDomainsRequest(server string, project ProjectPath, app AppPath, environment EnvironmentPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "app", app, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/apps/" + pathParam1 + "/environments/" + pathParam2 + "/domains"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAddOutboundDomainRequest calls the generic AddOutboundDomain builder with application/json body
+func NewAddOutboundDomainRequest(server string, project ProjectPath, app AppPath, environment EnvironmentPath, body AddOutboundDomainJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAddOutboundDomainRequestWithBody(server, project, app, environment, "application/json", bodyReader)
+}
+
+// NewAddOutboundDomainRequestWithBody constructs an http.Request for the AddOutboundDomain method, with any body, and a specified content type
+func NewAddOutboundDomainRequestWithBody(server string, project ProjectPath, app AppPath, environment EnvironmentPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "app", app, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/apps/" + pathParam1 + "/environments/" + pathParam2 + "/domains"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRemoveOutboundDomainRequest constructs an http.Request for the RemoveOutboundDomain method
+func NewRemoveOutboundDomainRequest(server string, project ProjectPath, app AppPath, environment EnvironmentPath, domainId DomainIDPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "app", app, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam3 string
+
+	pathParam3, err = runtime.StyleParamWithOptions("simple", false, "domain_id", domainId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/apps/" + pathParam1 + "/environments/" + pathParam2 + "/domains/" + pathParam3
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -3892,6 +4511,86 @@ func NewGetEnvironmentRequest(server string, project ProjectPath, environment En
 	return req, nil
 }
 
+// NewGetProjectMetricsRequest constructs an http.Request for the GetProjectMetrics method
+func NewGetProjectMetricsRequest(server string, project ProjectPath, environment EnvironmentPath, params *GetProjectMetricsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/environments/" + pathParam1 + "/metrics"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Range != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.App != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "app", *params.App, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListInvitationsRequest constructs an http.Request for the ListInvitations method
 func NewListInvitationsRequest(server string, project ProjectPath) (*http.Request, error) {
 	var err error
@@ -4494,6 +5193,11 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	DeleteAppWithResponse(ctx context.Context, project ProjectPath, app AppPath, params *DeleteAppParams, reqEditors ...RequestEditorFn) (*DeleteAppResponse, error)
 
+	// ListBlockedDomainsWithResponse performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/blocked-domains (the `ListBlockedDomains` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListBlockedDomainsWithResponse(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*ListBlockedDomainsResponse, error)
+
 	// ListDeploysWithResponse performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/deploys (the `ListDeploys` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -4518,6 +5222,26 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	CancelDeployWithResponse(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, deployId DeployIDPath, reqEditors ...RequestEditorFn) (*CancelDeployResponse, error)
+
+	// ListOutboundDomainsWithResponse performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `ListOutboundDomains` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListOutboundDomainsWithResponse(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*ListOutboundDomainsResponse, error)
+
+	// AddOutboundDomainWithBodyWithResponse performs a POST /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `AddOutboundDomain` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	AddOutboundDomainWithBodyWithResponse(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddOutboundDomainResponse, error)
+
+	// AddOutboundDomainWithResponse performs a POST /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `AddOutboundDomain` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	AddOutboundDomainWithResponse(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, body AddOutboundDomainJSONRequestBody, reqEditors ...RequestEditorFn) (*AddOutboundDomainResponse, error)
+
+	// RemoveOutboundDomainWithResponse performs a DELETE /v1/projects/{project}/apps/{app}/environments/{environment}/domains/{domain_id} (the `RemoveOutboundDomain` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RemoveOutboundDomainWithResponse(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, domainId DomainIDPath, reqEditors ...RequestEditorFn) (*RemoveOutboundDomainResponse, error)
 
 	// ReadLogsWithResponse performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/logs (the `ReadLogs` operationId) request.
 	//
@@ -4633,6 +5357,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetEnvironmentWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*GetEnvironmentResponse, error)
+
+	// GetProjectMetricsWithResponse performs a GET /v1/projects/{project}/environments/{environment}/metrics (the `GetProjectMetrics` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetProjectMetricsWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, params *GetProjectMetricsParams, reqEditors ...RequestEditorFn) (*GetProjectMetricsResponse, error)
 
 	// ListInvitationsWithResponse performs a GET /v1/projects/{project}/invitations (the `ListInvitations` operationId) request.
 	//
@@ -5459,6 +6188,54 @@ func (r DeleteAppResponse) ContentType() string {
 	return ""
 }
 
+type ListBlockedDomainsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *BlockedDomainList
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListBlockedDomainsResponse) GetJSON200() *BlockedDomainList {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListBlockedDomainsResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListBlockedDomainsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListBlockedDomainsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListBlockedDomainsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListBlockedDomainsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListDeploysResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -5652,6 +6429,143 @@ func (r CancelDeployResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CancelDeployResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListOutboundDomainsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OutboundDomainList
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListOutboundDomainsResponse) GetJSON200() *OutboundDomainList {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListOutboundDomainsResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListOutboundDomainsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListOutboundDomainsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListOutboundDomainsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListOutboundDomainsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AddOutboundDomainResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *OutboundDomain
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r AddOutboundDomainResponse) GetJSON201() *OutboundDomain {
+	return r.JSON201
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r AddOutboundDomainResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r AddOutboundDomainResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AddOutboundDomainResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AddOutboundDomainResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AddOutboundDomainResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RemoveOutboundDomainResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r RemoveOutboundDomainResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r RemoveOutboundDomainResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RemoveOutboundDomainResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RemoveOutboundDomainResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RemoveOutboundDomainResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -6467,6 +7381,54 @@ func (r GetEnvironmentResponse) ContentType() string {
 	return ""
 }
 
+type GetProjectMetricsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProjectMetrics
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetProjectMetricsResponse) GetJSON200() *ProjectMetrics {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetProjectMetricsResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetProjectMetricsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetProjectMetricsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetProjectMetricsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetProjectMetricsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListInvitationsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -7209,6 +8171,17 @@ func (c *ClientWithResponses) DeleteAppWithResponse(ctx context.Context, project
 	return ParseDeleteAppResponse(rsp)
 }
 
+// ListBlockedDomainsWithResponse performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/blocked-domains (the `ListBlockedDomains` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListBlockedDomainsWithResponse(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*ListBlockedDomainsResponse, error) {
+	rsp, err := c.ListBlockedDomains(ctx, project, app, environment, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListBlockedDomainsResponse(rsp)
+}
+
 // ListDeploysWithResponse performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/deploys (the `ListDeploys` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -7262,6 +8235,50 @@ func (c *ClientWithResponses) CancelDeployWithResponse(ctx context.Context, proj
 		return nil, err
 	}
 	return ParseCancelDeployResponse(rsp)
+}
+
+// ListOutboundDomainsWithResponse performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `ListOutboundDomains` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListOutboundDomainsWithResponse(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*ListOutboundDomainsResponse, error) {
+	rsp, err := c.ListOutboundDomains(ctx, project, app, environment, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListOutboundDomainsResponse(rsp)
+}
+
+// AddOutboundDomainWithBodyWithResponse performs a POST /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `AddOutboundDomain` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) AddOutboundDomainWithBodyWithResponse(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddOutboundDomainResponse, error) {
+	rsp, err := c.AddOutboundDomainWithBody(ctx, project, app, environment, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddOutboundDomainResponse(rsp)
+}
+
+// AddOutboundDomainWithResponse performs a POST /v1/projects/{project}/apps/{app}/environments/{environment}/domains (the `AddOutboundDomain` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) AddOutboundDomainWithResponse(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, body AddOutboundDomainJSONRequestBody, reqEditors ...RequestEditorFn) (*AddOutboundDomainResponse, error) {
+	rsp, err := c.AddOutboundDomain(ctx, project, app, environment, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddOutboundDomainResponse(rsp)
+}
+
+// RemoveOutboundDomainWithResponse performs a DELETE /v1/projects/{project}/apps/{app}/environments/{environment}/domains/{domain_id} (the `RemoveOutboundDomain` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RemoveOutboundDomainWithResponse(ctx context.Context, project ProjectPath, app AppPath, environment EnvironmentPath, domainId DomainIDPath, reqEditors ...RequestEditorFn) (*RemoveOutboundDomainResponse, error) {
+	rsp, err := c.RemoveOutboundDomain(ctx, project, app, environment, domainId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRemoveOutboundDomainResponse(rsp)
 }
 
 // ReadLogsWithResponse performs a GET /v1/projects/{project}/apps/{app}/environments/{environment}/logs (the `ReadLogs` operationId) request.
@@ -7515,6 +8532,17 @@ func (c *ClientWithResponses) GetEnvironmentWithResponse(ctx context.Context, pr
 		return nil, err
 	}
 	return ParseGetEnvironmentResponse(rsp)
+}
+
+// GetProjectMetricsWithResponse performs a GET /v1/projects/{project}/environments/{environment}/metrics (the `GetProjectMetrics` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetProjectMetricsWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, params *GetProjectMetricsParams, reqEditors ...RequestEditorFn) (*GetProjectMetricsResponse, error) {
+	rsp, err := c.GetProjectMetrics(ctx, project, environment, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetProjectMetricsResponse(rsp)
 }
 
 // ListInvitationsWithResponse performs a GET /v1/projects/{project}/invitations (the `ListInvitations` operationId) request.
@@ -8191,6 +9219,39 @@ func ParseDeleteAppResponse(rsp *http.Response) (*DeleteAppResponse, error) {
 	return response, nil
 }
 
+// ParseListBlockedDomainsResponse parses an HTTP response from a ListBlockedDomainsWithResponse call
+func ParseListBlockedDomainsResponse(rsp *http.Response) (*ListBlockedDomainsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListBlockedDomainsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BlockedDomainList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListDeploysResponse parses an HTTP response from a ListDeploysWithResponse call
 func ParseListDeploysResponse(rsp *http.Response) (*ListDeploysResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -8317,6 +9378,101 @@ func ParseCancelDeployResponse(rsp *http.Response) (*CancelDeployResponse, error
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListOutboundDomainsResponse parses an HTTP response from a ListOutboundDomainsWithResponse call
+func ParseListOutboundDomainsResponse(rsp *http.Response) (*ListOutboundDomainsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListOutboundDomainsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OutboundDomainList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAddOutboundDomainResponse parses an HTTP response from a AddOutboundDomainWithResponse call
+func ParseAddOutboundDomainResponse(rsp *http.Response) (*AddOutboundDomainResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AddOutboundDomainResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest OutboundDomain
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRemoveOutboundDomainResponse parses an HTTP response from a RemoveOutboundDomainWithResponse call
+func ParseRemoveOutboundDomainResponse(rsp *http.Response) (*RemoveOutboundDomainResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RemoveOutboundDomainResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest Error
@@ -8876,6 +10032,39 @@ func ParseGetEnvironmentResponse(rsp *http.Response) (*GetEnvironmentResponse, e
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Environment
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetProjectMetricsResponse parses an HTTP response from a GetProjectMetricsWithResponse call
+func ParseGetProjectMetricsResponse(rsp *http.Response) (*GetProjectMetricsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetProjectMetricsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProjectMetrics
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

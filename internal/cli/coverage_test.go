@@ -40,6 +40,11 @@ var commands = []struct {
 	{"rollback " + id2 + " -p shop -a web -e staging", "", "rollbackRelease", "queued"},
 	{"status -p shop -a web -e staging", "", "getAppStatus", "1 of 1 copies ready"},
 	{"logs -p shop -a web -e staging --filter hello", "", "readLogs", "hello"},
+	{"metrics -p shop -e staging", "", "getProjectMetrics", "all apps of shop"},
+	{"domains list -p shop -a web -e staging", "", "listOutboundDomains", "These need no approval: *.stripe.com"},
+	{"domains add api.example.com --reason Rates -p shop -a web -e staging", "", "addOutboundDomain", "until the request is approved"},
+	{"domains remove API.example.com -p shop -a web -e staging", "", "removeOutboundDomain", "Removed API.example.com"},
+	{"domains blocked -p shop -a web -e staging", "", "listBlockedDomains", "not approved for this app"},
 	{"variables list -p shop -a web -e staging", "", "listVariables", "(secret)"},
 	{"variables set LOG_LEVEL debug -p shop -a web -e staging", "", "setVariable", "Set LOG_LEVEL"},
 	{"variables remove LOG_LEVEL -p shop -a web -e staging", "", "removeVariable", "Removed LOG_LEVEL"},
@@ -65,17 +70,15 @@ var commands = []struct {
 	{"audit list -p shop --action app.create", "", "listProjectAudit", "app.create"},
 }
 
-// omitted is what the API can do and the CLI cannot, each with its reason. The contract in this repository already
-// leaves out the operator's area, which the CLI may never reach, and the browser's own sign-in.
-var omitted = []struct {
+// omission is something the API can do and the CLI cannot, with its reason.
+type omission struct {
 	name, reason string
 	path         *regexp.Regexp
-}{
-	{"outbound domain requests", "to do: the API for them is still being built; the commands come with it",
-		regexp.MustCompile(`/(outbound|domain)[a-z-]*(/|$)`)},
-	{"monitoring charts", "to do: the API for them is still being built; a terminal will get the numbers, not the drawing",
-		regexp.MustCompile(`/(metrics|charts|monitoring)(/|$)`)},
 }
+
+// omitted is empty: every operation has a command. The contract in this repository already leaves out the operator's
+// area, which the CLI may never reach, and the browser's own sign-in.
+var omitted = []omission{}
 
 func signedIn(t *testing.T, f *fake) {
 	t.Helper()
@@ -111,12 +114,7 @@ func TestEveryOperationHasACommand(t *testing.T) {
 
 	for path, item := range contract(t).Paths.Map() {
 		for method, op := range item.Operations() {
-			i := slices.IndexFunc(omitted, func(o struct {
-				name, reason string
-				path         *regexp.Regexp
-			}) bool {
-				return o.path.MatchString(path)
-			})
+			i := slices.IndexFunc(omitted, func(o omission) bool { return o.path.MatchString(path) })
 			switch {
 			case called[op.OperationID] && i >= 0:
 				t.Errorf("%s has a command now; take %q off the omitted list", op.OperationID, omitted[i].name)

@@ -6,6 +6,8 @@
 #     DEPLOYER_API_URL, DEPLOYER_PROJECT and DEPLOYER_APP
 #   - the registry login, from your own machine, with a deploy token that has read_registry:
 #       berth registry set --kind gitlab --username <deploy token user> --project shop --app web
+#   - when the app calls other services, their domains, also from your own machine:
+#       berth domains add api.example.com --reason <why> --project shop --app web --env staging
 stages: [build, deploy]
 
 variables:

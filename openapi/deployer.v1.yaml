@@ -45,6 +45,13 @@ components:
             schema:
                 format: uuid
                 type: string
+        DomainIDPath:
+            in: path
+            name: domain_id
+            required: true
+            schema:
+                format: uuid
+                type: string
         EnvironmentPath:
             in: path
             name: environment
@@ -221,6 +228,44 @@ components:
                     nullable: true
                     type: integer
             required:
+                - items
+            type: object
+        BlockedDomain:
+            properties:
+                count:
+                    type: integer
+                host:
+                    type: string
+                last_at:
+                    format: date-time
+                    type: string
+                reason:
+                    enum:
+                        - not_approved
+                        - private_address
+                        - port_not_443
+                        - not_https
+                        - other
+                    type: string
+                requestable:
+                    type: boolean
+            required:
+                - host
+                - reason
+                - count
+                - last_at
+                - requestable
+            type: object
+        BlockedDomainList:
+            properties:
+                items:
+                    items:
+                        $ref: '#/components/schemas/BlockedDomain'
+                    type: array
+                proxy:
+                    type: boolean
+            required:
+                - proxy
                 - items
             type: object
         CliSession:
@@ -488,6 +533,13 @@ components:
                 - failed
                 - cancelled
             type: string
+        DomainState:
+            enum:
+                - pending
+                - approved
+                - refused
+                - removed
+            type: string
         Environment:
             properties:
                 name:
@@ -674,11 +726,144 @@ components:
             required:
                 - items
             type: object
+        MetricChart:
+            properties:
+                id:
+                    enum:
+                        - request_rate
+                        - error_share
+                        - response_time
+                        - cpu
+                        - memory
+                        - temporary_files
+                        - copies
+                        - database_size
+                    type: string
+                limit:
+                    format: double
+                    type: number
+                series:
+                    items:
+                        $ref: '#/components/schemas/MetricSeries'
+                    type: array
+                state:
+                    enum:
+                        - has_data
+                        - no_data
+                        - not_available
+                        - query_failed
+                    type: string
+                unit:
+                    enum:
+                        - per_second
+                        - share
+                        - seconds
+                        - vcpu
+                        - bytes
+                        - copies
+                    type: string
+            required:
+                - id
+                - state
+                - unit
+                - series
+            type: object
+        MetricRange:
+            enum:
+                - 1h
+                - 6h
+                - 24h
+                - 7d
+                - 30d
+                - 180d
+            type: string
+        MetricSeries:
+            properties:
+                id:
+                    enum:
+                        - total
+                        - typical
+                        - slowest
+                        - average
+                        - peak
+                        - fewest
+                        - most
+                    type: string
+                values:
+                    items:
+                        format: double
+                        nullable: true
+                        type: number
+                    type: array
+            required:
+                - id
+                - values
+            type: object
         Name:
             maxLength: 48
             minLength: 3
             pattern: ^[a-z][a-z0-9-]*[a-z0-9]$
             type: string
+        OutboundDomain:
+            properties:
+                allowed_domain:
+                    type: string
+                decided_at:
+                    format: date-time
+                    type: string
+                domain:
+                    type: string
+                id:
+                    format: uuid
+                    type: string
+                note:
+                    type: string
+                preapproved:
+                    type: boolean
+                reason:
+                    type: string
+                requested_at:
+                    format: date-time
+                    type: string
+                requested_by:
+                    type: string
+                state:
+                    $ref: '#/components/schemas/DomainState'
+            required:
+                - id
+                - domain
+                - state
+                - preapproved
+                - reason
+                - note
+                - requested_by
+                - requested_at
+            type: object
+        OutboundDomainInput:
+            properties:
+                domain:
+                    maxLength: 300
+                    type: string
+                reason:
+                    maxLength: 500
+                    type: string
+            required:
+                - domain
+            type: object
+        OutboundDomainList:
+            properties:
+                items:
+                    items:
+                        $ref: '#/components/schemas/OutboundDomain'
+                    type: array
+                preapproved:
+                    items:
+                        type: string
+                    type: array
+            required:
+                - items
+                - preapproved
+            type: object
         Permission:
             enum:
                 - project.view
@@ -732,6 +917,49 @@ components:
                     type: array
             required:
                 - items
+            type: object
+        ProjectMetrics:
+            properties:
+                app:
+                    type: string
+                charts:
+                    items:
+                        $ref: '#/components/schemas/MetricChart'
+                    type: array
+                environment:
+                    $ref: '#/components/schemas/EnvironmentName'
+                error_share:
+                    format: double
+                    nullable: true
+                    type: number
+                generated_at:
+                    format: date-time
+                    type: string
+                peak_seconds:
+                    type: integer
+                range:
+                    $ref: '#/components/schemas/MetricRange'
+                requests_total:
+                    format: double
+                    nullable: true
+                    type: number
+                step_seconds:
+                    type: integer
+                timestamps:
+                    items:
+                        format: date-time
+                        type: string
+                    type: array
+            required:
+                - environment
+                - range
+                - step_seconds
+                - peak_seconds
+                - generated_at
+                - timestamps
+                - requests_total
+                - error_share
+                - charts
             type: object
         ProjectSummary:
             properties:
@@ -1292,6 +1520,26 @@ paths:
         parameters:
             - $ref: '#/components/parameters/ProjectPath'
             - $ref: '#/components/parameters/AppPath'
+    /v1/projects/{project}/apps/{app}/environments/{environment}/blocked-domains:
+        get:
+            operationId: listBlockedDomains
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BlockedDomainList'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - domains
+        parameters:
+            - $ref: '#/components/parameters/ProjectPath'
+            - $ref: '#/components/parameters/AppPath'
+            - $ref: '#/components/parameters/EnvironmentPath'
     /v1/projects/{project}/apps/{app}/environments/{environment}/deploys:
         get:
             operationId: listDeploys
@@ -1402,6 +1650,64 @@ paths:
                 - token: []
             tags:
                 - deploys
+    /v1/projects/{project}/apps/{app}/environments/{environment}/domains:
+        get:
+            operationId: listOutboundDomains
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/OutboundDomainList'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - domains
+        parameters:
+            - $ref: '#/components/parameters/ProjectPath'
+            - $ref: '#/components/parameters/AppPath'
+            - $ref: '#/components/parameters/EnvironmentPath'
+        post:
+            operationId: addOutboundDomain
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/OutboundDomainInput'
+                required: true
+            responses:
+                "201":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/OutboundDomain'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - domains
+    /v1/projects/{project}/apps/{app}/environments/{environment}/domains/{domain_id}:
+        delete:
+            operationId: removeOutboundDomain
+            responses:
+                "204":
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - domains
+        parameters:
+            - $ref: '#/components/parameters/ProjectPath'
+            - $ref: '#/components/parameters/AppPath'
+            - $ref: '#/components/parameters/EnvironmentPath'
+            - $ref: '#/components/parameters/DomainIDPath'
     /v1/projects/{project}/apps/{app}/environments/{environment}/logs:
         get:
             operationId: readLogs
@@ -1799,6 +2105,37 @@ paths:
                 - token: []
             tags:
                 - projects
+        parameters:
+            - $ref: '#/components/parameters/ProjectPath'
+            - $ref: '#/components/parameters/EnvironmentPath'
+    /v1/projects/{project}/environments/{environment}/metrics:
+        get:
+            operationId: getProjectMetrics
+            parameters:
+                - in: query
+                  name: range
+                  required: false
+                  schema:
+                    $ref: '#/components/schemas/MetricRange'
+                - in: query
+                  name: app
+                  required: false
+                  schema:
+                    maxLength: 48
+                    type: string
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ProjectMetrics'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - metrics
         parameters:
             - $ref: '#/components/parameters/ProjectPath'
             - $ref: '#/components/parameters/EnvironmentPath'
