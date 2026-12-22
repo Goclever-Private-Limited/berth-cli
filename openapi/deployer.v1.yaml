@@ -799,6 +799,12 @@ components:
                 - id
                 - values
             type: object
+        MetricTotalState:
+            enum:
+                - has_data
+                - no_data
+                - query_failed
+            type: string
         Name:
             maxLength: 48
             minLength: 3
@@ -901,6 +907,9 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/Role'
                     nullable: true
+                suspended:
+                    allOf:
+                        - $ref: '#/components/schemas/Suspension'
             required:
                 - name
                 - display_name
@@ -932,6 +941,8 @@ components:
                     format: double
                     nullable: true
                     type: number
+                error_share_state:
+                    $ref: '#/components/schemas/MetricTotalState'
                 generated_at:
                     format: date-time
                     type: string
@@ -943,6 +954,8 @@ components:
                     format: double
                     nullable: true
                     type: number
+                requests_total_state:
+                    $ref: '#/components/schemas/MetricTotalState'
                 step_seconds:
                     type: integer
                 timestamps:
@@ -958,7 +971,9 @@ components:
                 - generated_at
                 - timestamps
                 - requests_total
+                - requests_total_state
                 - error_share
+                - error_share_state
                 - charts
             type: object
         ProjectSummary:
@@ -972,6 +987,8 @@ components:
                     type: string
                 role:
                     $ref: '#/components/schemas/Role'
+                suspended:
+                    $ref: '#/components/schemas/Suspension'
             required:
                 - name
                 - display_name
@@ -1110,6 +1127,17 @@ components:
                     type: string
             required:
                 - deploy_id
+            type: object
+        Suspension:
+            properties:
+                reason:
+                    type: string
+                since:
+                    format: date-time
+                    type: string
+            required:
+                - since
+                - reason
             type: object
         TokenRole:
             enum:

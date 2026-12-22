@@ -75,9 +75,12 @@ berth rollback <deploy ID> --env production --wait
 - An app reaches only the outside domains on its list, and each environment has its own. A pre-approved domain works
   within a minute; any other waits for approval. `berth domains blocked` shows what an app tried to reach and could not.
 - `berth metrics` never shows a missing figure as 0. It says `no data` when nothing was recorded, `not available` when
-  the service does not measure it yet, `query failed` when it could not be read, and `unknown` for a total the API gave
-  no figure for. In JSON these are each chart's `state`, and `null` for a point or a total. `--chart cpu` shows every
-  point of one chart.
+  the service does not measure it yet, and `query failed` when it could not be read. In JSON these are each chart's
+  `state`, and `requests_total_state` and `error_share_state` for the two totals; the figure itself is `null`.
+  `--chart cpu` shows every point of one chart.
+- A project can be suspended. Its apps are then stopped, commands that change or start something fail with the reason,
+  and `--wait` fails when the suspension ended its deploy. `berth projects list` and `berth projects show` say since
+  when and why; in JSON that is `suspended`, which is absent otherwise.
 - `--output json` prints the API's answer for scripts. Errors go to stderr, and the exit code is not 0.
 
 | Variable               | Meaning                                                     |

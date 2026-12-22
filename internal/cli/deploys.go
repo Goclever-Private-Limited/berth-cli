@@ -81,6 +81,9 @@ func (c *command) await(ctx context.Context, client *api.Client, t target, d api
 		case api.Failed:
 			return d, fmt.Errorf("deploy %s failed: %s", d.Id, first(text(d.FailureMessage), text(d.FailureCode), "no reason was given"))
 		case api.Cancelled:
+			if why := text(d.FailureMessage); why != "" {
+				return d, fmt.Errorf("deploy %s was cancelled: %s", d.Id, why)
+			}
 			return d, fmt.Errorf("deploy %s was cancelled", d.Id)
 		}
 		if err := c.sleep(ctx, pollEvery); err != nil {

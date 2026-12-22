@@ -255,22 +255,22 @@ func (e MetricChartId) Valid() bool {
 
 // Defines values for MetricChartState.
 const (
-	HasData      MetricChartState = "has_data"
-	NoData       MetricChartState = "no_data"
-	NotAvailable MetricChartState = "not_available"
-	QueryFailed  MetricChartState = "query_failed"
+	MetricChartStateHasData      MetricChartState = "has_data"
+	MetricChartStateNoData       MetricChartState = "no_data"
+	MetricChartStateNotAvailable MetricChartState = "not_available"
+	MetricChartStateQueryFailed  MetricChartState = "query_failed"
 )
 
 // Valid indicates whether the value is a known member of the MetricChartState enum.
 func (e MetricChartState) Valid() bool {
 	switch e {
-	case HasData:
+	case MetricChartStateHasData:
 		return true
-	case NoData:
+	case MetricChartStateNoData:
 		return true
-	case NotAvailable:
+	case MetricChartStateNotAvailable:
 		return true
-	case QueryFailed:
+	case MetricChartStateQueryFailed:
 		return true
 	default:
 		return false
@@ -364,6 +364,27 @@ func (e MetricSeriesId) Valid() bool {
 	case Total:
 		return true
 	case Typical:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MetricTotalState.
+const (
+	MetricTotalStateHasData     MetricTotalState = "has_data"
+	MetricTotalStateNoData      MetricTotalState = "no_data"
+	MetricTotalStateQueryFailed MetricTotalState = "query_failed"
+)
+
+// Valid indicates whether the value is a known member of the MetricTotalState enum.
+func (e MetricTotalState) Valid() bool {
+	switch e {
+	case MetricTotalStateHasData:
+		return true
+	case MetricTotalStateNoData:
+		return true
+	case MetricTotalStateQueryFailed:
 		return true
 	default:
 		return false
@@ -802,6 +823,9 @@ type MetricSeries struct {
 // MetricSeriesId defines model for MetricSeries.Id.
 type MetricSeriesId string
 
+// MetricTotalState defines model for MetricTotalState.
+type MetricTotalState string
+
 // Name defines model for Name.
 type Name = string
 
@@ -842,6 +866,7 @@ type Project struct {
 	Name         string        `json:"name"`
 	Permissions  []Permission  `json:"permissions"`
 	Role         *Role         `json:"role"`
+	Suspended    *Suspension   `json:"suspended,omitempty"`
 }
 
 // ProjectList defines model for ProjectList.
@@ -851,24 +876,27 @@ type ProjectList struct {
 
 // ProjectMetrics defines model for ProjectMetrics.
 type ProjectMetrics struct {
-	App           *string         `json:"app,omitempty"`
-	Charts        []MetricChart   `json:"charts"`
-	Environment   EnvironmentName `json:"environment"`
-	ErrorShare    *float64        `json:"error_share"`
-	GeneratedAt   time.Time       `json:"generated_at"`
-	PeakSeconds   int             `json:"peak_seconds"`
-	Range         MetricRange     `json:"range"`
-	RequestsTotal *float64        `json:"requests_total"`
-	StepSeconds   int             `json:"step_seconds"`
-	Timestamps    []time.Time     `json:"timestamps"`
+	App                *string          `json:"app,omitempty"`
+	Charts             []MetricChart    `json:"charts"`
+	Environment        EnvironmentName  `json:"environment"`
+	ErrorShare         *float64         `json:"error_share"`
+	ErrorShareState    MetricTotalState `json:"error_share_state"`
+	GeneratedAt        time.Time        `json:"generated_at"`
+	PeakSeconds        int              `json:"peak_seconds"`
+	Range              MetricRange      `json:"range"`
+	RequestsTotal      *float64         `json:"requests_total"`
+	RequestsTotalState MetricTotalState `json:"requests_total_state"`
+	StepSeconds        int              `json:"step_seconds"`
+	Timestamps         []time.Time      `json:"timestamps"`
 }
 
 // ProjectSummary defines model for ProjectSummary.
 type ProjectSummary struct {
-	CreatedAt   time.Time `json:"created_at"`
-	DisplayName string    `json:"display_name"`
-	Name        string    `json:"name"`
-	Role        Role      `json:"role"`
+	CreatedAt   time.Time   `json:"created_at"`
+	DisplayName string      `json:"display_name"`
+	Name        string      `json:"name"`
+	Role        Role        `json:"role"`
+	Suspended   *Suspension `json:"suspended,omitempty"`
 }
 
 // ProjectToken defines model for ProjectToken.
@@ -930,6 +958,12 @@ type Role string
 // RollbackInput defines model for RollbackInput.
 type RollbackInput struct {
 	DeployId openapi_types.UUID `json:"deploy_id"`
+}
+
+// Suspension defines model for Suspension.
+type Suspension struct {
+	Reason string    `json:"reason"`
+	Since  time.Time `json:"since"`
 }
 
 // TokenRole defines model for TokenRole.

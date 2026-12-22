@@ -145,6 +145,54 @@ func TestDeployWait(t *testing.T) {
 	fails(t, run(t, "", append(wait, "--timeout", "50ms")), "did not finish within 50ms")
 }
 
+func TestASuspendedProjectSaysWhy(t *testing.T) {
+	f := newFake(t)
+	signedIn(t, f)
+	const why = `"suspended":{"since":"2026-01-02T03:04:05Z","reason":"Unpaid\ninvoice \u001b[31m42"}`
+	held := strings.Replace(project, `"role"`, why+`,"role"`, 1)
+	list := []string{"projects", "list"}
+	show := []string{"projects", "show", "shop"}
+	ok(t, run(t, "", list), "active")
+	ok(t, run(t, "", show), "active")
+
+	f.on("getProject", answer{0, held})
+	f.on("listProjects", answer{0, `{"items":[{"name":"shop","display_name":"Shop","role":"owner","created_at":` + at + `,` + why + `}]}`})
+	for _, args := range [][]string{list, show} {
+		r := run(t, "", args)
+		ok(t, r, ": Unpaid invoice 42\n")
+		ok(t, r, "suspended since 2026-01-0")
+		r = run(t, "", append(args, "-o", "json"))
+		ok(t, r, `"since": "2026-01-02T03:04:05Z"`)
+		ok(t, r, `"reason": "Unpaid\ninvoice`)
+	}
+
+	// The refusal carries the reason, and asking again would not help.
+	const message = "This project is suspended. Reason: Unpaid invoice 42"
+	refusal := answer{409, apiError("project_suspended", message)}
+	for op, args := range map[string][]string{
+		"startDeploy": with("deploy", "ghcr.io/acme/web:v1", "--wait"),
+		"createApp":   {"apps", "create", "web", "-p", "shop"},
+		"setVariable": with("variables", "set", "LOG_LEVEL", "debug"),
+	} {
+		f.on(op, refusal)
+		fails(t, run(t, "", args), message)
+		if n := len(f.calls(op)); n != 1 {
+			t.Errorf("%s was sent %d times", op, n)
+		}
+		fails(t, run(t, "", append(args, "-o", "json")), `"code":"project_suspended"`)
+	}
+
+	// A suspension also ends a deploy that somebody waits for: a running one fails, a waiting one is cancelled.
+	f.on("startDeploy", answer{0, deploy("queued", "")})
+	for _, state := range []string{"failed", "cancelled"} {
+		f.on("getDeploy", answer{0, deploy("deploying", "")},
+			answer{0, deploy(state, `,"failure_code":"project_suspended","failure_message":"The project was suspended first."`)})
+		r := run(t, "", with("deploy", "ghcr.io/acme/web:v1", "--wait"))
+		fails(t, r, state)
+		fails(t, r, ": The project was suspended first.")
+	}
+}
+
 func TestALostAnswerDoesNotDeployTwice(t *testing.T) {
 	f := newFake(t)
 	signedIn(t, f)
