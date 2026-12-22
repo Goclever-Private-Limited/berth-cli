@@ -252,7 +252,8 @@ const (
 
 // metrics has a chart in every state, and among the points a zero and one that was not recorded.
 const metrics = `{"environment":"staging","range":"24h","step_seconds":300,"peak_seconds":300,"generated_at":` + at + `,
-"timestamps":["2026-01-02T03:00:00Z","2026-01-02T03:05:00Z","2026-01-02T03:10:00Z"],"requests_total":0,"error_share":null,"charts":[
+"timestamps":["2026-01-02T03:00:00Z","2026-01-02T03:05:00Z","2026-01-02T03:10:00Z"],"requests_total":0,"requests_total_state":"has_data",
+"error_share":null,"error_share_state":"no_data","charts":[
 {"id":"request_rate","unit":"per_second","state":"has_data","series":[{"id":"total","values":[0,1.5,null]}]},
 {"id":"error_share","unit":"share","state":"no_data","series":[]},
 {"id":"response_time","unit":"seconds","state":"query_failed","series":[]},

@@ -20,7 +20,6 @@ const (
 	noData       = "no data"
 	notAvailable = "not available"
 	queryFailed  = "query failed"
-	unknown      = "unknown"
 )
 
 var chartNames = map[api.MetricChartId]string{
@@ -46,9 +45,9 @@ A figure that is missing is never shown as 0:
   no data        nothing was recorded
   not available  the service does not measure this yet
   query failed   the figures could not be read this time; a shorter --range may work
-  unknown        the API gave no total, and does not say why
 
-With --output json these are the API's own "state" of each chart, and null for a point or a total without a figure.
+With --output json these are the API's own "state" of each chart, "requests_total_state" and "error_share_state", and
+null for a point or a total without a figure.
 The figures are for display and are never used for charges.`,
 		Example: `  berth metrics --project shop --env production --range 7d
   berth metrics --project shop --app web --env production --chart response_time`,
@@ -110,13 +109,8 @@ func printMetrics(w io.Writer, project string, m api.ProjectMetrics) {
 		about = *m.App
 	}
 	say(w, "%s in %s, last %s, read %s", about, m.Environment, m.Range, when(m.GeneratedAt))
-	requests, share := unknown, unknown
-	if m.RequestsTotal != nil {
-		requests = "about " + number(*m.RequestsTotal)
-	}
-	if m.ErrorShare != nil {
-		share = figure(*m.ErrorShare, api.MetricChartUnitShare)
-	}
+	requests := total(m.RequestsTotal, m.RequestsTotalState, func(v float64) string { return "about " + number(v) })
+	share := total(m.ErrorShare, m.ErrorShareState, func(v float64) string { return figure(v, api.MetricChartUnitShare) })
 	say(w, "Requests: %s, answered with an error: %s\n", requests, share)
 
 	rows := [][]string{}
@@ -162,19 +156,33 @@ func printPoints(w io.Writer, m api.ProjectMetrics, ch api.MetricChart) {
 	table(w, chartName(ch.Id)+": "+noData, header, rows)
 }
 
+// total is one figure for the whole range, or why there is none.
+func total(v *float64, state api.MetricTotalState, format func(float64) string) string {
+	if v != nil {
+		return format(*v)
+	}
+	switch state {
+	case api.MetricTotalStateHasData, api.MetricTotalStateNoData:
+		return noData
+	case api.MetricTotalStateQueryFailed:
+		return queryFailed
+	}
+	return string(state) // a state newer than this version
+}
+
 // missingFigures says why a chart has none, or "" when it has some.
 func missingFigures(ch api.MetricChart) string {
 	switch ch.State {
-	case api.HasData:
+	case api.MetricChartStateHasData:
 		if len(ch.Series) == 0 {
 			return noData
 		}
 		return ""
-	case api.NoData:
+	case api.MetricChartStateNoData:
 		return noData
-	case api.NotAvailable:
+	case api.MetricChartStateNotAvailable:
 		return notAvailable
-	case api.QueryFailed:
+	case api.MetricChartStateQueryFailed:
 		return queryFailed
 	}
 	return string(ch.State) // a state newer than this version

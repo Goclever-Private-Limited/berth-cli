@@ -35,7 +35,7 @@ func TestMetricsKeepMissingFiguresApartFromZero(t *testing.T) {
 	signedIn(t, f)
 	args := []string{"metrics", "-p", "shop", "-e", "staging"}
 	r := run(t, "", args)
-	ok(t, r, "Requests: about 0, answered with an error: unknown")
+	ok(t, r, "Requests: about 0, answered with an error: no data")
 	got := rows(r.out)
 	for chart, want := range map[string]string{
 		"requests per second": "total|no data|0/s|1.5/s|-",
@@ -65,6 +65,29 @@ func TestMetricsKeepMissingFiguresApartFromZero(t *testing.T) {
 	}
 }
 
+func TestMetricTotalsSayWhyTheyAreMissing(t *testing.T) {
+	f := newFake(t)
+	signedIn(t, f)
+	const had = `"requests_total":0,"requests_total_state":"has_data",
+"error_share":null,"error_share_state":"no_data"`
+	for totals, want := range map[string]string{
+		`"requests_total":1200,"requests_total_state":"has_data","error_share":0,"error_share_state":"has_data"`:        "Requests: about 1200, answered with an error: 0%",
+		`"requests_total":null,"requests_total_state":"no_data","error_share":null,"error_share_state":"no_data"`:       "Requests: no data, answered with an error: no data",
+		`"requests_total":1200,"requests_total_state":"has_data","error_share":null,"error_share_state":"query_failed"`: "Requests: about 1200, answered with an error: query failed",
+		`"requests_total":null,"requests_total_state":"query_failed","error_share":0.5,"error_share_state":"has_data"`:  "Requests: query failed, answered with an error: 50%",
+	} {
+		body := strings.Replace(metrics, had, totals, 1)
+		if body == metrics {
+			t.Fatal("the fake metrics have other totals than this test replaces")
+		}
+		f.on("getProjectMetrics", answer{0, body})
+		ok(t, run(t, "", []string{"metrics", "-p", "shop", "-e", "staging"}), want)
+	}
+	if got := total(nil, "a_newer_state", number); got != "a_newer_state" {
+		t.Fatalf("got %q", got)
+	}
+}
+
 func TestMetricsOfOneChart(t *testing.T) {
 	f := newFake(t)
 	signedIn(t, f)
@@ -84,7 +107,7 @@ func TestMetricsOfOneChart(t *testing.T) {
 	}
 	r = run(t, "", args("--chart", "response_time", "-o", "json"))
 	var m api.ProjectMetrics
-	if err := json.Unmarshal([]byte(r.out), &m); err != nil || len(m.Charts) != 1 || m.Charts[0].State != api.QueryFailed {
+	if err := json.Unmarshal([]byte(r.out), &m); err != nil || len(m.Charts) != 1 || m.Charts[0].State != api.MetricChartStateQueryFailed {
 		t.Fatalf("got %v\n%s", err, r.out)
 	}
 	fails(t, run(t, "", args("--chart", "nope")), "--chart must be one of")

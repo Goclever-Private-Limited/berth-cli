@@ -30,9 +30,9 @@ func (c *command) projectsCmd() *cobra.Command {
 			return c.show(l, func(w io.Writer) {
 				rows := [][]string{}
 				for _, p := range l.Items {
-					rows = append(rows, []string{p.Name, p.DisplayName, string(p.Role), when(p.CreatedAt)})
+					rows = append(rows, []string{p.Name, p.DisplayName, string(p.Role), when(p.CreatedAt), status(p.Suspended)})
 				}
-				table(w, "You have no projects.", []string{"NAME", "DISPLAY NAME", "ROLE", "CREATED"}, rows)
+				table(w, "You have no projects.", []string{"NAME", "DISPLAY NAME", "ROLE", "CREATED", "STATUS"}, rows)
 			})
 		},
 	}
@@ -68,6 +68,7 @@ func (c *command) projectsCmd() *cobra.Command {
 					may = append(may, string(x))
 				}
 				fields(w, "Name", p.Name, "Display name", p.DisplayName, "Your role", text(p.Role), "Created", when(p.CreatedAt),
+					"Status", status(p.Suspended),
 					"You may", strings.Join(may, ", "))
 			})
 		}),
@@ -114,6 +115,14 @@ func (c *command) projectsCmd() *cobra.Command {
 		}),
 	}
 	return group("projects", "Create and manage projects", list, create, show, update, remove, leave)
+}
+
+// status says whether a project works, and why it was suspended when it does not.
+func status(s *api.Suspension) string {
+	if s == nil {
+		return "active"
+	}
+	return "suspended since " + when(s.Since) + ": " + oneLine(s.Reason)
 }
 
 // onProject runs f on the project named by the argument, or by --project.
