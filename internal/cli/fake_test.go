@@ -237,17 +237,19 @@ func deploy(state, extra string) string {
 }
 
 const (
-	at      = `"2026-01-02T03:04:05Z"`
-	user    = `{"id":"` + id1 + `","email":"sam@example.com","name":"Sam","created_at":` + at + `}`
-	project = `{"name":"shop","display_name":"Shop","created_at":` + at + `,"role":"owner","permissions":["project.view","deploy"],"environments":[{"name":"production"},{"name":"staging"}]}`
-	app     = `{"name":"web","created_at":` + at + `,"addresses":{"production":"https://web.example.com","staging":"https://web-staging.example.com"}}`
-	member  = `{"user_id":"` + id1 + `","email":"sam@example.com","name":"Sam","role":"developer","is_you":false,"joined_at":` + at + `}`
-	invited = `{"id":"` + id1 + `","email":"kim@example.com","role":"viewer","status":"pending","invited_by_name":"Sam","created_at":` + at + `,"expires_at":` + at + `,"sent_at":null}`
-	token   = `{"id":"` + id1 + `","name":"ci","hint":"abcd","role":"developer","environment":null,"created_by_name":"Sam","created_at":` + at + `,"expires_at":` + at + `,"last_used_at":null}`
-	saved   = `{"configured":true,"kind":"github","host":"ghcr.io","username":"octocat","updated_at":` + at + `}`
-	domain  = `{"id":"` + id1 + `","domain":"api.example.com","state":"pending","preapproved":false,"reason":"Rates","note":"","requested_by":"Sam","requested_at":` + at + `}`
-	refused = `{"id":"` + id2 + `","domain":"api.example.com","state":"refused","preapproved":false,"reason":"","note":"Say\nwhy.","requested_by":"Sam","requested_at":` + at + `,"decided_at":` + at + `}`
-	logs    = `{"copy":"web-1","previous":false,"truncated":false,"lines":[{"at":` + at + `,"text":"hello"}]}`
+	at       = `"2026-01-02T03:04:05Z"`
+	user     = `{"id":"` + id1 + `","email":"sam@example.com","name":"Sam","created_at":` + at + `}`
+	project  = `{"name":"shop","display_name":"Shop","created_at":` + at + `,"role":"owner","permissions":["project.view","deploy"],"environments":[{"name":"production"},{"name":"staging"}]}`
+	app      = `{"name":"web","created_at":` + at + `,"addresses":{"production":"https://web.example.com","staging":"https://web-staging.example.com"}}`
+	member   = `{"user_id":"` + id1 + `","email":"sam@example.com","name":"Sam","role":"developer","is_you":false,"joined_at":` + at + `}`
+	invited  = `{"id":"` + id1 + `","email":"kim@example.com","role":"viewer","status":"pending","invited_by_name":"Sam","created_at":` + at + `,"expires_at":` + at + `,"sent_at":null}`
+	token    = `{"id":"` + id1 + `","name":"ci","hint":"abcd","role":"developer","environment":null,"created_by_name":"Sam","created_at":` + at + `,"expires_at":` + at + `,"last_used_at":null}`
+	saved    = `{"configured":true,"kind":"github","host":"ghcr.io","username":"octocat","updated_at":` + at + `}`
+	domain   = `{"id":"` + id1 + `","domain":"api.example.com","state":"pending","preapproved":false,"reason":"Rates","note":"","requested_by":"Sam","requested_at":` + at + `}`
+	refused  = `{"id":"` + id2 + `","domain":"api.example.com","state":"refused","preapproved":false,"reason":"","note":"Say\nwhy.","requested_by":"Sam","requested_at":` + at + `,"decided_at":` + at + `}`
+	postgres = `{"name":"database","state":"off","enabled":false,"has_kept_data":true,"variables":["DATABASE_URL"],"restarts_apps":1,"database":{"connection_limit":3,"size_limit_bytes":262144000,"size_bytes":220200960,"size_state":"near_limit"}}`
+	cache    = `{"name":"redis","state":"on","enabled":true,"has_kept_data":false,"variables":["REDIS_URL"],"restarts_apps":1,"redis":{"memory_limit_bytes":67108864}}`
+	logs     = `{"copy":"web-1","previous":false,"truncated":false,"lines":[{"at":` + at + `,"text":"hello"}]}`
 )
 
 // metrics has a chart in every state, and among the points a zero and one that was not recorded.
@@ -292,6 +294,11 @@ var defaults = map[string]string{
 	"setVariable":            `{"variable":{"name":"LOG_LEVEL","secret":false,"value":"debug","updated_at":` + at + `},"deploy":null}`,
 	"setSecret":              `{"variable":{"name":"API_KEY","secret":true,"value":null,"updated_at":` + at + `},"deploy":` + deploy("queued", "") + `}`,
 	"importVariables":        `{"imported":2,"deploy":null}`,
+	"listServices":           `{"items":[` + postgres + `,` + cache + `]}`,
+	"switchOnService":        postgres,
+	"switchOffService":       cache,
+	"changeServicePassword":  postgres,
+	"deleteServiceData":      postgres,
 	"getRegistryCredential":  saved,
 	"setRegistryCredential":  saved,
 	"testRegistryCredential": `{"ok":true,"message":"The image can be pulled."}`,

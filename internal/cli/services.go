@@ -1,0 +1,190 @@
+package cli
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/Goclever-Private-Limited/berth-cli/internal/api"
+)
+
+var serviceTitles = map[api.ServiceName]string{api.Database: "Postgres", api.Redis: "Redis"}
+
+var serviceStates = map[api.ServiceState]string{
+	api.ServiceStateStarting: "switching on",
+	api.ServiceStateChanging: "changing the password",
+	api.ServiceStateStopping: "switching off",
+	api.ServiceStateDeleting: "deleting the data",
+	api.ServiceStateFailed:   "needs attention",
+}
+
+// serviceTarget is one service of a project in one environment.
+type serviceTarget struct {
+	project string
+	env     api.EnvironmentName
+	name    api.ServiceName
+}
+
+func (t serviceTarget) title() string { return first(serviceTitles[t.name], string(t.name)) }
+
+func (c *command) servicesCmd() *cobra.Command {
+	list := &cobra.Command{
+		Use: "list", Short: "Show a project's Postgres and Redis in one environment", Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			project, env, err := c.environmentTarget()
+			if err != nil {
+				return err
+			}
+			client, err := c.client()
+			if err != nil {
+				return err
+			}
+			l, err := api.Do[api.ServiceList](client.ListServices(cmd.Context(), project, env))
+			if err != nil {
+				return err
+			}
+			return c.show(l, func(w io.Writer) {
+				rows := [][]string{}
+				for _, s := range l.Items {
+					rows = append(rows, []string{string(s.Name), serviceState(s), serviceSize(s), strings.Join(s.Variables, ", ")})
+				}
+				table(w, "This environment has no services.", []string{"SERVICE", "STATE", "SIZE", "VARIABLES"}, rows)
+				for _, s := range l.Items {
+					if p := text(s.Problem); p != "" {
+						say(w, "\n%s: the last change did not finish. %s", s.Name, oneLine(p))
+					}
+				}
+			})
+		},
+	}
+	c.serviceFlags(list)
+
+	on := &cobra.Command{
+		Use: "on <database|redis>", Short: "Switch a service on for every app of the project", Args: cobra.ExactArgs(1),
+		Long: `Switch Postgres (database) or Redis on for every app of the project in one environment. The live apps restart with
+the connection details in their environment variables; "berth services list" shows the names. Switching Postgres on
+again brings back the data it had, with a new password.`,
+		Example: `  berth services on database --project shop --env staging`,
+		RunE: c.onService(func(cmd *cobra.Command, client *api.Client, t serviceTarget) error {
+			return c.changeService(cmd.Context(), client.SwitchOnService, t, "Switching on")
+		}),
+	}
+	c.serviceFlags(on)
+
+	var confirmOff string
+	off := &cobra.Command{
+		Use: "off <database|redis>", Short: "Switch a service off for every app of the project", Args: cobra.ExactArgs(1),
+		Long: `Switch Postgres (database) or Redis off in one environment. The live apps restart without the connection details.
+Postgres keeps its data until you switch it on again. What Redis held is lost.`,
+		RunE: c.onService(func(cmd *cobra.Command, client *api.Client, t serviceTarget) error {
+			lost := "Its data is kept."
+			if t.name == api.Redis {
+				lost = "Everything it holds is lost."
+			}
+			if err := c.confirm(confirmOff, string(t.name), fmt.Sprintf("Every app of %s in %s restarts and can no longer use %s. %s",
+				t.project, t.env, t.title(), lost)); err != nil {
+				return err
+			}
+			return c.changeService(cmd.Context(), client.SwitchOffService, t, "Switching off")
+		}),
+	}
+	c.serviceFlags(off)
+	off.Flags().StringVar(&confirmOff, "confirm", "", "the service's name again, to switch it off without a question")
+
+	password := &cobra.Command{
+		Use: "change-password <database|redis>", Short: "Give a service a new password", Args: cobra.ExactArgs(1),
+		Long: `Give Postgres (database) or Redis a new password. Deployer makes it, gives it to the apps and never shows it. The
+live apps restart, and may fail to connect for about a minute. Redis restarts too, and starts empty.`,
+		RunE: c.onService(func(cmd *cobra.Command, client *api.Client, t serviceTarget) error {
+			return c.changeService(cmd.Context(), client.ChangeServicePassword, t, "Changing the password of")
+		}),
+	}
+	c.serviceFlags(password)
+
+	var confirmDelete string
+	remove := &cobra.Command{
+		Use: "delete-data database", Short: "Delete the data that a switched-off Postgres kept", Args: cobra.ExactArgs(1),
+		Long: `Delete every table and row that Postgres kept in one environment. This cannot be undone. Switch Postgres off first.`,
+		RunE: c.onService(func(cmd *cobra.Command, client *api.Client, t serviceTarget) error {
+			if err := c.confirm(confirmDelete, t.project, fmt.Sprintf("This deletes every table and row in the %s database of project %s. It cannot be undone.",
+				t.env, t.project)); err != nil {
+				return err
+			}
+			return c.changeService(cmd.Context(), func(ctx context.Context, p api.ProjectPath, e api.EnvironmentPath, s api.ServicePath, _ ...api.RequestEditorFn) (*http.Response, error) {
+				return client.DeleteServiceData(ctx, p, e, s, &api.DeleteServiceDataParams{Confirm: t.project})
+			}, t, "Deleting the data of")
+		}),
+	}
+	c.serviceFlags(remove)
+	remove.Flags().StringVar(&confirmDelete, "confirm", "", "the project's name, to delete without a question")
+	return group("services", "Manage a project's Postgres and Redis", list, on, off, password, remove)
+}
+
+func (c *command) serviceFlags(cmd *cobra.Command) {
+	c.projectFlag(cmd)
+	c.environmentFlag(cmd)
+}
+
+// onService runs f on the service named by the argument.
+func (c *command) onService(f func(*cobra.Command, *api.Client, serviceTarget) error) func(*cobra.Command, []string) error {
+	return func(cmd *cobra.Command, args []string) error {
+		name := api.ServiceName(args[0])
+		if !name.Valid() {
+			return fmt.Errorf("the service must be database or redis, not %q", args[0])
+		}
+		project, env, err := c.environmentTarget()
+		if err != nil {
+			return err
+		}
+		client, err := c.client()
+		if err != nil {
+			return err
+		}
+		return f(cmd, client, serviceTarget{project, env, name})
+	}
+}
+
+type serviceCall func(context.Context, api.ProjectPath, api.EnvironmentPath, api.ServicePath, ...api.RequestEditorFn) (*http.Response, error)
+
+// changeService starts a change, which the API finishes in the background.
+func (c *command) changeService(ctx context.Context, call serviceCall, t serviceTarget, doing string) error {
+	s, err := api.Do[api.Service](call(ctx, t.project, t.env, t.name))
+	if err != nil {
+		return err
+	}
+	return c.show(s, func(w io.Writer) {
+		say(w, "%s %s in %s. See how far it is with: berth services list --project %s --env %s", doing, t.title(), t.env, t.project, t.env)
+	})
+}
+
+func serviceState(s api.Service) string {
+	state := first(serviceStates[s.State], string(s.State))
+	if s.State == api.ServiceStateOff && s.HasKeptData {
+		state += ", data kept"
+	}
+	return state
+}
+
+// serviceSize never shows an unknown size as 0.
+func serviceSize(s api.Service) string {
+	switch {
+	case s.Redis != nil:
+		return "up to " + figure(s.Redis.MemoryLimitBytes, api.MetricChartUnitBytes)
+	case s.Database == nil || (!s.Enabled && !s.HasKeptData):
+		return "-"
+	case s.Database.SizeBytes == nil:
+		return "not known, of " + figure(s.Database.SizeLimitBytes, api.MetricChartUnitBytes)
+	}
+	size := figure(*s.Database.SizeBytes, api.MetricChartUnitBytes) + " of " + figure(s.Database.SizeLimitBytes, api.MetricChartUnitBytes)
+	switch s.Database.SizeState {
+	case api.NearLimit:
+		size += ", over 80% of the plan"
+	case api.OverLimit:
+		size += ", over the plan"
+	}
+	return size
+}

@@ -80,6 +80,12 @@ components:
             required: true
             schema:
                 $ref: '#/components/schemas/Name'
+        ServicePath:
+            in: path
+            name: service
+            required: true
+            schema:
+                $ref: '#/components/schemas/ServiceName'
         TokenIDPath:
             in: path
             name: token_id
@@ -397,6 +403,32 @@ components:
                 - token
                 - secret
             type: object
+        DatabaseDetails:
+            properties:
+                connection_limit:
+                    type: integer
+                name:
+                    type: string
+                size_bytes:
+                    format: double
+                    type: number
+                size_limit_bytes:
+                    format: double
+                    type: number
+                size_state:
+                    $ref: '#/components/schemas/DatabaseSizeState'
+            required:
+                - connection_limit
+                - size_limit_bytes
+                - size_state
+            type: object
+        DatabaseSizeState:
+            enum:
+                - ok
+                - near_limit
+                - over_limit
+                - unknown
+            type: string
         Deploy:
             properties:
                 app:
@@ -1040,6 +1072,14 @@ components:
             required:
                 - items
             type: object
+        RedisDetails:
+            properties:
+                memory_limit_bytes:
+                    format: double
+                    type: number
+            required:
+                - memory_limit_bytes
+            type: object
         RegistryCredential:
             properties:
                 configured:
@@ -1128,6 +1168,63 @@ components:
             required:
                 - deploy_id
             type: object
+        Service:
+            properties:
+                database:
+                    $ref: '#/components/schemas/DatabaseDetails'
+                enabled:
+                    type: boolean
+                has_kept_data:
+                    type: boolean
+                name:
+                    $ref: '#/components/schemas/ServiceName'
+                password_changed_at:
+                    format: date-time
+                    type: string
+                problem:
+                    type: string
+                redis:
+                    $ref: '#/components/schemas/RedisDetails'
+                restarts_apps:
+                    type: integer
+                state:
+                    $ref: '#/components/schemas/ServiceState'
+                variables:
+                    items:
+                        type: string
+                    type: array
+            required:
+                - name
+                - state
+                - enabled
+                - has_kept_data
+                - variables
+                - restarts_apps
+            type: object
+        ServiceList:
+            properties:
+                items:
+                    items:
+                        $ref: '#/components/schemas/Service'
+                    type: array
+            required:
+                - items
+            type: object
+        ServiceName:
+            enum:
+                - database
+                - redis
+            type: string
+        ServiceState:
+            enum:
+                - "off"
+                - starting
+                - "on"
+                - changing
+                - stopping
+                - deleting
+                - failed
+            type: string
         Suspension:
             properties:
                 reason:
@@ -2167,6 +2264,102 @@ paths:
         parameters:
             - $ref: '#/components/parameters/ProjectPath'
             - $ref: '#/components/parameters/EnvironmentPath'
+    /v1/projects/{project}/environments/{environment}/services:
+        get:
+            operationId: listServices
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ServiceList'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - services
+        parameters:
+            - $ref: '#/components/parameters/ProjectPath'
+            - $ref: '#/components/parameters/EnvironmentPath'
+    /v1/projects/{project}/environments/{environment}/services/{service}:
+        delete:
+            operationId: switchOffService
+            responses:
+                "202":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Service'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - services
+        parameters:
+            - $ref: '#/components/parameters/ProjectPath'
+            - $ref: '#/components/parameters/EnvironmentPath'
+            - $ref: '#/components/parameters/ServicePath'
+        put:
+            operationId: switchOnService
+            responses:
+                "202":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Service'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - services
+    /v1/projects/{project}/environments/{environment}/services/{service}/data:
+        delete:
+            operationId: deleteServiceData
+            parameters:
+                - $ref: '#/components/parameters/Confirm'
+            responses:
+                "202":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Service'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - services
+        parameters:
+            - $ref: '#/components/parameters/ProjectPath'
+            - $ref: '#/components/parameters/EnvironmentPath'
+            - $ref: '#/components/parameters/ServicePath'
+    /v1/projects/{project}/environments/{environment}/services/{service}/password:
+        parameters:
+            - $ref: '#/components/parameters/ProjectPath'
+            - $ref: '#/components/parameters/EnvironmentPath'
+            - $ref: '#/components/parameters/ServicePath'
+        post:
+            operationId: changeServicePassword
+            responses:
+                "202":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Service'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - services
     /v1/projects/{project}/invitations:
         get:
             operationId: listInvitations
