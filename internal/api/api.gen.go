@@ -88,6 +88,30 @@ func (e BlockedDomainReason) Valid() bool {
 	}
 }
 
+// Defines values for DatabaseSizeState.
+const (
+	NearLimit DatabaseSizeState = "near_limit"
+	Ok        DatabaseSizeState = "ok"
+	OverLimit DatabaseSizeState = "over_limit"
+	Unknown   DatabaseSizeState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the DatabaseSizeState enum.
+func (e DatabaseSizeState) Valid() bool {
+	switch e {
+	case NearLimit:
+		return true
+	case Ok:
+		return true
+	case OverLimit:
+		return true
+	case Unknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeploySource.
 const (
 	DeploySourceCli      DeploySource = "cli"
@@ -132,25 +156,25 @@ func (e DeployActorKind) Valid() bool {
 
 // Defines values for DeployState.
 const (
-	Cancelled DeployState = "cancelled"
-	Deploying DeployState = "deploying"
-	Failed    DeployState = "failed"
-	Live      DeployState = "live"
-	Queued    DeployState = "queued"
+	DeployStateCancelled DeployState = "cancelled"
+	DeployStateDeploying DeployState = "deploying"
+	DeployStateFailed    DeployState = "failed"
+	DeployStateLive      DeployState = "live"
+	DeployStateQueued    DeployState = "queued"
 )
 
 // Valid indicates whether the value is a known member of the DeployState enum.
 func (e DeployState) Valid() bool {
 	switch e {
-	case Cancelled:
+	case DeployStateCancelled:
 		return true
-	case Deploying:
+	case DeployStateDeploying:
 		return true
-	case Failed:
+	case DeployStateFailed:
 		return true
-	case Live:
+	case DeployStateLive:
 		return true
-	case Queued:
+	case DeployStateQueued:
 		return true
 	default:
 		return false
@@ -490,6 +514,57 @@ func (e Role) Valid() bool {
 	}
 }
 
+// Defines values for ServiceName.
+const (
+	Database ServiceName = "database"
+	Redis    ServiceName = "redis"
+)
+
+// Valid indicates whether the value is a known member of the ServiceName enum.
+func (e ServiceName) Valid() bool {
+	switch e {
+	case Database:
+		return true
+	case Redis:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServiceState.
+const (
+	ServiceStateChanging ServiceState = "changing"
+	ServiceStateDeleting ServiceState = "deleting"
+	ServiceStateFailed   ServiceState = "failed"
+	ServiceStateOff      ServiceState = "off"
+	ServiceStateOn       ServiceState = "on"
+	ServiceStateStarting ServiceState = "starting"
+	ServiceStateStopping ServiceState = "stopping"
+)
+
+// Valid indicates whether the value is a known member of the ServiceState enum.
+func (e ServiceState) Valid() bool {
+	switch e {
+	case ServiceStateChanging:
+		return true
+	case ServiceStateDeleting:
+		return true
+	case ServiceStateFailed:
+		return true
+	case ServiceStateOff:
+		return true
+	case ServiceStateOn:
+		return true
+	case ServiceStateStarting:
+		return true
+	case ServiceStateStopping:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TokenRole.
 const (
 	TokenRoleDeveloper TokenRole = "developer"
@@ -643,6 +718,18 @@ type CreatedProjectToken struct {
 	Secret string       `json:"secret"`
 	Token  ProjectToken `json:"token"`
 }
+
+// DatabaseDetails defines model for DatabaseDetails.
+type DatabaseDetails struct {
+	ConnectionLimit int               `json:"connection_limit"`
+	Name            *string           `json:"name,omitempty"`
+	SizeBytes       *float64          `json:"size_bytes,omitempty"`
+	SizeLimitBytes  float64           `json:"size_limit_bytes"`
+	SizeState       DatabaseSizeState `json:"size_state"`
+}
+
+// DatabaseSizeState defines model for DatabaseSizeState.
+type DatabaseSizeState string
 
 // Deploy defines model for Deploy.
 type Deploy struct {
@@ -917,6 +1004,11 @@ type ProjectTokenList struct {
 	Items []ProjectToken `json:"items"`
 }
 
+// RedisDetails defines model for RedisDetails.
+type RedisDetails struct {
+	MemoryLimitBytes float64 `json:"memory_limit_bytes"`
+}
+
 // RegistryCredential defines model for RegistryCredential.
 type RegistryCredential struct {
 	Configured bool          `json:"configured"`
@@ -959,6 +1051,31 @@ type Role string
 type RollbackInput struct {
 	DeployId openapi_types.UUID `json:"deploy_id"`
 }
+
+// Service defines model for Service.
+type Service struct {
+	Database          *DatabaseDetails `json:"database,omitempty"`
+	Enabled           bool             `json:"enabled"`
+	HasKeptData       bool             `json:"has_kept_data"`
+	Name              ServiceName      `json:"name"`
+	PasswordChangedAt *time.Time       `json:"password_changed_at,omitempty"`
+	Problem           *string          `json:"problem,omitempty"`
+	Redis             *RedisDetails    `json:"redis,omitempty"`
+	RestartsApps      int              `json:"restarts_apps"`
+	State             ServiceState     `json:"state"`
+	Variables         []string         `json:"variables"`
+}
+
+// ServiceList defines model for ServiceList.
+type ServiceList struct {
+	Items []Service `json:"items"`
+}
+
+// ServiceName defines model for ServiceName.
+type ServiceName string
+
+// ServiceState defines model for ServiceState.
+type ServiceState string
 
 // Suspension defines model for Suspension.
 type Suspension struct {
@@ -1056,6 +1173,9 @@ type InvitationIDPath = openapi_types.UUID
 // ProjectPath defines model for ProjectPath.
 type ProjectPath = Name
 
+// ServicePath defines model for ServicePath.
+type ServicePath = ServiceName
+
 // TokenIDPath defines model for TokenIDPath.
 type TokenIDPath = openapi_types.UUID
 
@@ -1120,6 +1240,11 @@ type ListProjectAuditParams struct {
 type GetProjectMetricsParams struct {
 	Range *MetricRange `form:"range,omitempty" json:"range,omitempty"`
 	App   *string      `form:"app,omitempty" json:"app,omitempty"`
+}
+
+// DeleteServiceDataParams defines parameters for DeleteServiceData.
+type DeleteServiceDataParams struct {
+	Confirm Confirm `form:"confirm" json:"confirm"`
 }
 
 // CreateCliSessionJSONRequestBody defines body for CreateCliSession for application/json ContentType.
@@ -1442,6 +1567,21 @@ type ClientInterface interface {
 
 	// GetProjectMetrics performs a GET /v1/projects/{project}/environments/{environment}/metrics (the `GetProjectMetrics` operationId) request.
 	GetProjectMetrics(ctx context.Context, project ProjectPath, environment EnvironmentPath, params *GetProjectMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListServices performs a GET /v1/projects/{project}/environments/{environment}/services (the `ListServices` operationId) request.
+	ListServices(ctx context.Context, project ProjectPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SwitchOffService performs a DELETE /v1/projects/{project}/environments/{environment}/services/{service} (the `SwitchOffService` operationId) request.
+	SwitchOffService(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SwitchOnService performs a PUT /v1/projects/{project}/environments/{environment}/services/{service} (the `SwitchOnService` operationId) request.
+	SwitchOnService(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteServiceData performs a DELETE /v1/projects/{project}/environments/{environment}/services/{service}/data (the `DeleteServiceData` operationId) request.
+	DeleteServiceData(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, params *DeleteServiceDataParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ChangeServicePassword performs a POST /v1/projects/{project}/environments/{environment}/services/{service}/password (the `ChangeServicePassword` operationId) request.
+	ChangeServicePassword(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListInvitations performs a GET /v1/projects/{project}/invitations (the `ListInvitations` operationId) request.
 	ListInvitations(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -2238,6 +2378,71 @@ func (c *Client) GetEnvironment(ctx context.Context, project ProjectPath, enviro
 // GetProjectMetrics performs a GET /v1/projects/{project}/environments/{environment}/metrics (the `GetProjectMetrics` operationId) request.
 func (c *Client) GetProjectMetrics(ctx context.Context, project ProjectPath, environment EnvironmentPath, params *GetProjectMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetProjectMetricsRequest(c.Server, project, environment, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListServices performs a GET /v1/projects/{project}/environments/{environment}/services (the `ListServices` operationId) request.
+func (c *Client) ListServices(ctx context.Context, project ProjectPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListServicesRequest(c.Server, project, environment)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SwitchOffService performs a DELETE /v1/projects/{project}/environments/{environment}/services/{service} (the `SwitchOffService` operationId) request.
+func (c *Client) SwitchOffService(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSwitchOffServiceRequest(c.Server, project, environment, service)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SwitchOnService performs a PUT /v1/projects/{project}/environments/{environment}/services/{service} (the `SwitchOnService` operationId) request.
+func (c *Client) SwitchOnService(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSwitchOnServiceRequest(c.Server, project, environment, service)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteServiceData performs a DELETE /v1/projects/{project}/environments/{environment}/services/{service}/data (the `DeleteServiceData` operationId) request.
+func (c *Client) DeleteServiceData(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, params *DeleteServiceDataParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteServiceDataRequest(c.Server, project, environment, service, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ChangeServicePassword performs a POST /v1/projects/{project}/environments/{environment}/services/{service}/password (the `ChangeServicePassword` operationId) request.
+func (c *Client) ChangeServicePassword(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewChangeServicePasswordRequest(c.Server, project, environment, service)
 	if err != nil {
 		return nil, err
 	}
@@ -4625,6 +4830,262 @@ func NewGetProjectMetricsRequest(server string, project ProjectPath, environment
 	return req, nil
 }
 
+// NewListServicesRequest constructs an http.Request for the ListServices method
+func NewListServicesRequest(server string, project ProjectPath, environment EnvironmentPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/environments/" + pathParam1 + "/services"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSwitchOffServiceRequest constructs an http.Request for the SwitchOffService method
+func NewSwitchOffServiceRequest(server string, project ProjectPath, environment EnvironmentPath, service ServicePath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "service", service, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/environments/" + pathParam1 + "/services/" + pathParam2
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSwitchOnServiceRequest constructs an http.Request for the SwitchOnService method
+func NewSwitchOnServiceRequest(server string, project ProjectPath, environment EnvironmentPath, service ServicePath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "service", service, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/environments/" + pathParam1 + "/services/" + pathParam2
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteServiceDataRequest constructs an http.Request for the DeleteServiceData method
+func NewDeleteServiceDataRequest(server string, project ProjectPath, environment EnvironmentPath, service ServicePath, params *DeleteServiceDataParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "service", service, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/environments/" + pathParam1 + "/services/" + pathParam2 + "/data"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "confirm", params.Confirm, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewChangeServicePasswordRequest constructs an http.Request for the ChangeServicePassword method
+func NewChangeServicePasswordRequest(server string, project ProjectPath, environment EnvironmentPath, service ServicePath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "service", service, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/environments/" + pathParam1 + "/services/" + pathParam2 + "/password"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListInvitationsRequest constructs an http.Request for the ListInvitations method
 func NewListInvitationsRequest(server string, project ProjectPath) (*http.Request, error) {
 	var err error
@@ -5396,6 +5857,31 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetProjectMetricsWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, params *GetProjectMetricsParams, reqEditors ...RequestEditorFn) (*GetProjectMetricsResponse, error)
+
+	// ListServicesWithResponse performs a GET /v1/projects/{project}/environments/{environment}/services (the `ListServices` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListServicesWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*ListServicesResponse, error)
+
+	// SwitchOffServiceWithResponse performs a DELETE /v1/projects/{project}/environments/{environment}/services/{service} (the `SwitchOffService` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SwitchOffServiceWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*SwitchOffServiceResponse, error)
+
+	// SwitchOnServiceWithResponse performs a PUT /v1/projects/{project}/environments/{environment}/services/{service} (the `SwitchOnService` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SwitchOnServiceWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*SwitchOnServiceResponse, error)
+
+	// DeleteServiceDataWithResponse performs a DELETE /v1/projects/{project}/environments/{environment}/services/{service}/data (the `DeleteServiceData` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeleteServiceDataWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, params *DeleteServiceDataParams, reqEditors ...RequestEditorFn) (*DeleteServiceDataResponse, error)
+
+	// ChangeServicePasswordWithResponse performs a POST /v1/projects/{project}/environments/{environment}/services/{service}/password (the `ChangeServicePassword` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ChangeServicePasswordWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*ChangeServicePasswordResponse, error)
 
 	// ListInvitationsWithResponse performs a GET /v1/projects/{project}/invitations (the `ListInvitations` operationId) request.
 	//
@@ -7463,6 +7949,246 @@ func (r GetProjectMetricsResponse) ContentType() string {
 	return ""
 }
 
+type ListServicesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ServiceList
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListServicesResponse) GetJSON200() *ServiceList {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListServicesResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListServicesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListServicesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListServicesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListServicesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SwitchOffServiceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *Service
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r SwitchOffServiceResponse) GetJSON202() *Service {
+	return r.JSON202
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r SwitchOffServiceResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r SwitchOffServiceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SwitchOffServiceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SwitchOffServiceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SwitchOffServiceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SwitchOnServiceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *Service
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r SwitchOnServiceResponse) GetJSON202() *Service {
+	return r.JSON202
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r SwitchOnServiceResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r SwitchOnServiceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SwitchOnServiceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SwitchOnServiceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SwitchOnServiceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteServiceDataResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *Service
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r DeleteServiceDataResponse) GetJSON202() *Service {
+	return r.JSON202
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DeleteServiceDataResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteServiceDataResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteServiceDataResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteServiceDataResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteServiceDataResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ChangeServicePasswordResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *Service
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r ChangeServicePasswordResponse) GetJSON202() *Service {
+	return r.JSON202
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ChangeServicePasswordResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ChangeServicePasswordResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ChangeServicePasswordResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ChangeServicePasswordResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ChangeServicePasswordResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListInvitationsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -8577,6 +9303,61 @@ func (c *ClientWithResponses) GetProjectMetricsWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseGetProjectMetricsResponse(rsp)
+}
+
+// ListServicesWithResponse performs a GET /v1/projects/{project}/environments/{environment}/services (the `ListServices` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListServicesWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, reqEditors ...RequestEditorFn) (*ListServicesResponse, error) {
+	rsp, err := c.ListServices(ctx, project, environment, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListServicesResponse(rsp)
+}
+
+// SwitchOffServiceWithResponse performs a DELETE /v1/projects/{project}/environments/{environment}/services/{service} (the `SwitchOffService` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SwitchOffServiceWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*SwitchOffServiceResponse, error) {
+	rsp, err := c.SwitchOffService(ctx, project, environment, service, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSwitchOffServiceResponse(rsp)
+}
+
+// SwitchOnServiceWithResponse performs a PUT /v1/projects/{project}/environments/{environment}/services/{service} (the `SwitchOnService` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SwitchOnServiceWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*SwitchOnServiceResponse, error) {
+	rsp, err := c.SwitchOnService(ctx, project, environment, service, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSwitchOnServiceResponse(rsp)
+}
+
+// DeleteServiceDataWithResponse performs a DELETE /v1/projects/{project}/environments/{environment}/services/{service}/data (the `DeleteServiceData` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteServiceDataWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, params *DeleteServiceDataParams, reqEditors ...RequestEditorFn) (*DeleteServiceDataResponse, error) {
+	rsp, err := c.DeleteServiceData(ctx, project, environment, service, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteServiceDataResponse(rsp)
+}
+
+// ChangeServicePasswordWithResponse performs a POST /v1/projects/{project}/environments/{environment}/services/{service}/password (the `ChangeServicePassword` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ChangeServicePasswordWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*ChangeServicePasswordResponse, error) {
+	rsp, err := c.ChangeServicePassword(ctx, project, environment, service, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseChangeServicePasswordResponse(rsp)
 }
 
 // ListInvitationsWithResponse performs a GET /v1/projects/{project}/invitations (the `ListInvitations` operationId) request.
@@ -10103,6 +10884,171 @@ func ParseGetProjectMetricsResponse(rsp *http.Response) (*GetProjectMetricsRespo
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListServicesResponse parses an HTTP response from a ListServicesWithResponse call
+func ParseListServicesResponse(rsp *http.Response) (*ListServicesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListServicesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ServiceList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSwitchOffServiceResponse parses an HTTP response from a SwitchOffServiceWithResponse call
+func ParseSwitchOffServiceResponse(rsp *http.Response) (*SwitchOffServiceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SwitchOffServiceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest Service
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSwitchOnServiceResponse parses an HTTP response from a SwitchOnServiceWithResponse call
+func ParseSwitchOnServiceResponse(rsp *http.Response) (*SwitchOnServiceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SwitchOnServiceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest Service
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteServiceDataResponse parses an HTTP response from a DeleteServiceDataWithResponse call
+func ParseDeleteServiceDataResponse(rsp *http.Response) (*DeleteServiceDataResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteServiceDataResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest Service
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseChangeServicePasswordResponse parses an HTTP response from a ChangeServicePasswordWithResponse call
+func ParseChangeServicePasswordResponse(rsp *http.Response) (*ChangeServicePasswordResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ChangeServicePasswordResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest Service
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest Error

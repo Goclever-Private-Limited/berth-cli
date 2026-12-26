@@ -76,11 +76,11 @@ func (c *command) await(ctx context.Context, client *api.Client, t target, d api
 			last = d.State
 		}
 		switch d.State {
-		case api.Live:
+		case api.DeployStateLive:
 			return d, nil
-		case api.Failed:
+		case api.DeployStateFailed:
 			return d, fmt.Errorf("deploy %s failed: %s", d.Id, first(text(d.FailureMessage), text(d.FailureCode), "no reason was given"))
-		case api.Cancelled:
+		case api.DeployStateCancelled:
 			if why := text(d.FailureMessage); why != "" {
 				return d, fmt.Errorf("deploy %s was cancelled: %s", d.Id, why)
 			}

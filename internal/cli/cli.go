@@ -96,7 +96,7 @@ DEPLOYER_PROJECT, DEPLOYER_APP and DEPLOYER_ENVIRONMENT stand in for --project, 
 		c.loginCmd(), c.logoutCmd(), c.whoamiCmd(), c.versionCmd(),
 		c.projectsCmd(), c.environmentsCmd(), c.appsCmd(),
 		c.deployCmd(), c.deploysCmd(), c.promoteCmd(), c.rollbackCmd(), c.statusCmd(), c.logsCmd(), c.metricsCmd(),
-		c.variablesCmd(), c.secretsCmd(), c.registryCmd(), c.domainsCmd(),
+		c.variablesCmd(), c.secretsCmd(), c.servicesCmd(), c.registryCmd(), c.domainsCmd(),
 		c.membersCmd(), c.invitationsCmd(), c.tokensCmd(), c.auditCmd(),
 	)
 	return root
