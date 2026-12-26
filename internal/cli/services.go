@@ -67,7 +67,7 @@ func (c *command) servicesCmd() *cobra.Command {
 		Use: "on <database|redis>", Short: "Switch a service on for every app of the project", Args: cobra.ExactArgs(1),
 		Long: `Switch Postgres (database) or Redis on for every app of the project in one environment. The live apps restart with
 the connection details in their environment variables; "berth services list" shows the names. Switching Postgres on
-again brings back the data it had, with a new password.`,
+again brings back the data it had, with a new password. Postgres needs a yearly plan: see "berth plan".`,
 		Example: `  berth services on database --project shop --env staging`,
 		RunE: c.onService(func(cmd *cobra.Command, client *api.Client, t serviceTarget) error {
 			return c.changeService(cmd.Context(), client.SwitchOnService, t, "Switching on")
@@ -163,8 +163,17 @@ func (c *command) changeService(ctx context.Context, call serviceCall, t service
 
 func serviceState(s api.Service) string {
 	state := first(serviceStates[s.State], string(s.State))
-	if s.State == api.ServiceStateOff && s.HasKeptData {
+	switch {
+	case s.State == api.ServiceStateOff && s.HasKeptData:
 		state += ", data kept"
+		if s.Database != nil && s.Database.KeptUntil != nil {
+			state += " until " + s.Database.KeptUntil.Local().Format("2006-01-02") + " at least"
+		}
+	case s.Enabled && s.Database != nil && s.Database.SizeState == api.Paused:
+		state += ", paused while the apps are stopped"
+	}
+	if !s.Enabled && s.Database != nil && s.Database.NeedsPlan {
+		state += ", needs a yearly plan"
 	}
 	return state
 }
@@ -176,6 +185,8 @@ func serviceSize(s api.Service) string {
 		return "up to " + figure(s.Redis.MemoryLimitBytes, api.MetricChartUnitBytes)
 	case s.Database == nil || (!s.Enabled && !s.HasKeptData):
 		return "-"
+	case s.Database.SizeState == api.Paused:
+		return "not read while paused, of " + figure(s.Database.SizeLimitBytes, api.MetricChartUnitBytes)
 	case s.Database.SizeBytes == nil:
 		return "not known, of " + figure(s.Database.SizeLimitBytes, api.MetricChartUnitBytes)
 	}
