@@ -93,7 +93,7 @@ DEPLOYER_PROJECT, DEPLOYER_APP and DEPLOYER_ENVIRONMENT stand in for --project, 
 	root.PersistentFlags().StringVar(&c.apiURL, "api", "", "API address (default: "+envURL+", then the one saved by login)")
 	root.PersistentFlags().StringVarP(&c.output, "output", "o", "text", "how to print the answer: text or json")
 	root.AddCommand(
-		c.loginCmd(), c.logoutCmd(), c.whoamiCmd(), c.versionCmd(),
+		c.loginCmd(), c.logoutCmd(), c.whoamiCmd(), c.terminalsCmd(), c.versionCmd(),
 		c.projectsCmd(), c.environmentsCmd(), c.appsCmd(),
 		c.deployCmd(), c.deploysCmd(), c.promoteCmd(), c.rollbackCmd(), c.statusCmd(), c.logsCmd(), c.metricsCmd(), c.scalingCmd(),
 		c.variablesCmd(), c.secretsCmd(), c.servicesCmd(), c.copiesCmd(), c.registryCmd(), c.domainsCmd(),

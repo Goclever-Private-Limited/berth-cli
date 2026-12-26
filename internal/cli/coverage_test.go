@@ -15,10 +15,12 @@ import (
 var commands = []struct {
 	args, stdin, op, prints string
 }{
-	{"login --no-browser", "", "createCliSession", "Signed in as sam@example.com"},
+	{"login --no-browser", "", "getCliSignIn", "Signed in as sam@example.com"},
 	{"logout", "", "logout", "Signed out of"},
 	{"logout --all", "", "logoutAll", "Signed out everywhere"},
 	{"whoami", "", "getMe", "sam@example.com"},
+	{"terminals list", "", "listTerminals", "sams-laptop (this one)"},
+	{"terminals end " + id1, "", "endTerminal", "Signed that terminal out"},
 	{"version --check", "", "getCliSupport", "supports 0.1.0"},
 	{"projects list", "", "listProjects", "shop"},
 	{"projects create shop --display-name Shop", "", "createProject", "Created project shop"},
@@ -54,6 +56,7 @@ var commands = []struct {
 	{"services list -p shop -e staging", "", "listServices", "off, data kept"},
 	{"services on database -p shop -e staging", "", "switchOnService", "Switching on Postgres in staging"},
 	{"services off redis -p shop -e staging --confirm redis", "", "switchOffService", "Switching off Redis in staging"},
+	{"services wake database -p shop -e staging", "", "wakeDatabase", "Waking Postgres in staging"},
 	{"services change-password database -p shop -e staging", "", "changeServicePassword", "Changing the password of Postgres"},
 	{"services delete-data database -p shop -e staging --confirm shop", "", "deleteServiceData", "Deleting the data of Postgres"},
 	{"copies list -p shop", "", "listDatabaseCopies", "1 MiB"},

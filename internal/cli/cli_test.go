@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -30,14 +31,14 @@ func TestLoginSavesTheTokenAndTheAddress(t *testing.T) {
 	if strings.Contains(r.out+r.err, cliToken) {
 		t.Fatal("the token was printed")
 	}
-	if got := f.calls("/idp/device")[0].body; got != "client_id=the-cli&scope=openid+email" {
+	if got := f.calls("/idp/token")[0].header.Get("User-Agent"); got != "berth/1.2.3" {
+		t.Fatalf("the sign-in came from %q", got)
+	}
+	if got := f.calls("/idp/device")[0].body; got != "client_id=the-cli&device_name="+url.QueryEscape(deviceName()) {
 		t.Fatalf("device request: %s", got)
 	}
-	if got := f.calls("createCliSession")[0]; got.body != `{"id_token":"the-id-token"}` || got.header.Get("Authorization") != "" {
-		t.Fatalf("session request: %+v", got)
-	}
 	ok(t, run(t, "", []string{"whoami"}), "sam@example.com") // no address given: login saved it
-	me := f.calls("getMe")[0]
+	me := f.calls("getMe")[1]
 	if me.header.Get("Authorization") != "Bearer "+cliToken || me.header.Get("X-CLI-Version") != "1.2.3" {
 		t.Fatalf("headers: %v", me.header)
 	}

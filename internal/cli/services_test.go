@@ -62,3 +62,26 @@ func TestServicesListSaysWhyPostgresIsPaused(t *testing.T) {
 	ok(t, r, "not read while paused, of 250 MiB")
 	ok(t, run(t, "", args), "on, paused while the apps are stopped")
 }
+
+func TestServicesListSaysThatTheDiskIsFull(t *testing.T) {
+	f := newFake(t)
+	signedIn(t, f)
+	running := strings.Replace(postgres, `"state":"off","enabled":false,"has_kept_data":true`, `"state":"on","enabled":true,"has_kept_data":false`, 1)
+	for state, want := range map[string][]string{
+		"ok":         {"on"},
+		"near_limit": {"take 2 GiB of a disk of 2 GiB", "At 100% it becomes read-only"},
+		"read_only":  {"on, read-only because its disk is full", "SET default_transaction_read_only = off;"},
+		"paused":     {"on, paused because its disk is full", "berth services wake database"},
+		"waking":     {"on, waking up"},
+	} {
+		disk := `"database":{"disk":{"state":"` + state + `","limit_bytes":2147483648,"used_bytes":2147483648},`
+		f.on("listServices", answer{0, `{"items":[` + strings.Replace(running, `"database":{`, disk, 1) + `]}`})
+		r := run(t, "", []string{"services", "list", "-p", "shop", "-e", "staging"})
+		for _, w := range want {
+			ok(t, r, w)
+		}
+		if state == "ok" && strings.Contains(r.out, "disk") {
+			t.Fatalf("a healthy disk is not worth a word:\n%s", r.out)
+		}
+	}
+}
