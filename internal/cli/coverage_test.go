@@ -56,6 +56,20 @@ var commands = []struct {
 	{"services off redis -p shop -e staging --confirm redis", "", "switchOffService", "Switching off Redis in staging"},
 	{"services change-password database -p shop -e staging", "", "changeServicePassword", "Changing the password of Postgres"},
 	{"services delete-data database -p shop -e staging --confirm shop", "", "deleteServiceData", "Deleting the data of Postgres"},
+	{"copies list -p shop", "", "listDatabaseCopies", "1 MiB"},
+	{"copies create -p shop -e staging --wait", "", "createDatabaseCopy", "berth copies download " + id1},
+	{"copies download " + id1 + " -p shop", "", "downloadDatabaseCopy", "shop-staging.dump"},
+	{"plan", "", "getPlan", "₹7,500 (30%)"},
+	{"orders list -p shop", "", "listOrders", "DPL/26-27/00001"},
+	{"orders create --years 1 --invoice-to Acme -p shop", "", "createOrder", "1 year: ₹17,500. Nothing is charged yet"},
+	{"orders pay " + id1 + " --phone 9876543210 -p shop", "", "payOrder", "berth orders list"},
+	{"orders cancel " + id1 + " -p shop", "", "cancelOrder", "Nothing was charged"},
+	{"credit show -p shop", "", "getCredit", "₹450.50"},
+	{"credit statement --month 2026-12 -p shop", "", "getCreditStatement", "-₹49.50"},
+	{"credit set-limit 1,000 -p shop", "", "setMonthlyLimit", "up to ₹1,000"},
+	{"credit add 500 --phone 9876543210 -p shop", "", "createTopUp", "berth credit show"},
+	{"scaling show -p shop -a web", "", "getScaling", "₹1 an hour for each copy"},
+	{"scaling set --max 3 -p shop -a web", "", "setScaling", "Most copies under load"},
 	{"registry show -p shop -a web", "", "getRegistryCredential", "octocat"},
 	{"registry set --kind github --username octocat -p shop -a web", "pat", "setRegistryCredential", "octocat"},
 	{"registry remove -p shop -a web --confirm web", "", "deleteRegistryCredential", "Removed the registry login"},
@@ -81,9 +95,11 @@ type omission struct {
 	path         *regexp.Regexp
 }
 
-// omitted is empty: every operation has a command. The contract in this repository already leaves out the operator's
+// omitted has no operation that a person could want. The contract in this repository already leaves out the operator's
 // area, which the CLI may never reach, and the browser's own sign-in.
-var omitted = []omission{}
+var omitted = []omission{
+	{"webhooks", "only the payment company calls them, with its own signature", regexp.MustCompile(`^/v1/webhooks/`)},
+}
 
 func signedIn(t *testing.T, f *fake) {
 	t.Helper()
@@ -98,6 +114,7 @@ func TestEveryOperationHasACommand(t *testing.T) {
 		for _, tc := range commands {
 			t.Run(format+" "+tc.args, func(t *testing.T) {
 				f := newFake(t)
+				t.Chdir(t.TempDir()) // for the command that saves a file
 				if !strings.HasPrefix(tc.args, "login") {
 					signedIn(t, f)
 				}

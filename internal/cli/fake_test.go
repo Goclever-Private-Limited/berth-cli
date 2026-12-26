@@ -82,6 +82,16 @@ func newFake(t *testing.T) *fake {
 			f.idp(w, r)
 			return
 		}
+		if strings.HasPrefix(r.URL.Path, "/files/") { // the file store, which is not the API
+			f.mu.Lock()
+			f.requests = append(f.requests, request{op: "/files/", method: r.Method, path: r.URL.RequestURI(), header: r.Header.Clone()})
+			f.mu.Unlock()
+			if r.URL.Path != "/files/shop.dump" {
+				w.WriteHeader(http.StatusForbidden)
+			}
+			_, _ = io.WriteString(w, "PGDMP")
+			return
+		}
 		raw, _ := io.ReadAll(r.Body)
 		r.Body = io.NopCloser(bytes.NewReader(raw))
 		route, params, err := router.FindRoute(r)
@@ -184,6 +194,7 @@ type result struct {
 	code     int
 	out, err string
 	opened   []string
+	paid     string // the page that berth served for the payment company's form
 }
 
 type option func(*command)
@@ -200,7 +211,13 @@ func run(t *testing.T, stdin string, args []string, options ...option) result {
 	var out, errOut bytes.Buffer
 	r := result{}
 	c := &command{version: "1.2.3", in: strings.NewReader(stdin), out: &out, err: &errOut, http: api.HTTPClient(),
-		openBrowser:  func(u string) error { r.opened = append(r.opened, u); return nil },
+		openBrowser: func(u string) error {
+			r.opened = append(r.opened, u)
+			if strings.Contains(u, "/pay/") {
+				r.paid = fetch(t, u, "")
+			}
+			return nil
+		},
 		readPassword: func() (string, error) { return "", errors.New("nobody is typing") },
 		sleep:        func(ctx context.Context, _ time.Duration) error { return context.Cause(ctx) }}
 	for _, o := range options {
@@ -209,6 +226,26 @@ func run(t *testing.T, stdin string, args []string, options ...option) result {
 	r.code = c.run(context.Background(), args)
 	r.out, r.err = out.String(), errOut.String()
 	return r
+}
+
+// fetch reads a page as a browser on this machine does, under another host name when one is given.
+func fetch(t *testing.T, address, host string) string {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, address, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = host
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp.Status + "\n" + string(b)
 }
 
 func ok(t *testing.T, r result, want string) {
@@ -249,8 +286,22 @@ const (
 	refused  = `{"id":"` + id2 + `","domain":"api.example.com","state":"refused","preapproved":false,"reason":"","note":"Say\nwhy.","requested_by":"Sam","requested_at":` + at + `,"decided_at":` + at + `}`
 	postgres = `{"name":"database","state":"off","enabled":false,"has_kept_data":true,"variables":["DATABASE_URL"],"restarts_apps":1,"database":{"connection_limit":3,"size_limit_bytes":262144000,"size_bytes":220200960,"size_state":"near_limit"}}`
 	cache    = `{"name":"redis","state":"on","enabled":true,"has_kept_data":false,"variables":["REDIS_URL"],"restarts_apps":1,"redis":{"memory_limit_bytes":67108864}}`
+	price    = `{"id":"` + id1 + `","years":1,"list_paise":2500000,"discount_percent":30,"discount_paise":750000,"tax_basis_points":0,"tax_paise":0,"total_paise":1750000}`
+	limits   = `{"cpu_millis":1000,"memory_mb":4096,"database_mb":1024,"database_connections":10}`
+	plan     = `{"name":"Standard","services":["database","redis"],"production":` + limits + `,"staging":` + limits + `,"prices":[` + price + `]}`
+	credit   = `{"has_plan":false,"balance_paise":45050,"monthly_limit_paise":100000,"spent_paise":4950,"forecast_paise":120000,"running_units":1,"lasts_until":` + at + `,"rate":{"unit_cpu_millis":250,"unit_memory_mb":1024,"paise_per_hour":100},"payments_open":true,"cluster_full":false,"top_up_min_paise":50000,"top_up_max_paise":10000000}`
+	scaling  = `{"min_copies":1,"max_copies":3,"chosen":true,"most_copies":4,"paise_per_hour":100,"database_connections":10}`
+	payment  = `{"url":"$URL/idp/checkout","fields":{"payment_session_id":"session \"1\""}}`
 	logs     = `{"copy":"web-1","previous":false,"truncated":false,"lines":[{"at":` + at + `,"text":"hello"}]}`
 )
+
+func order(state, extra string) string {
+	return `{"id":"` + id1 + `","state":"` + state + `","plan_name":"Standard","price":` + price + `,"billing_name":"Acme","ordered_by_name":"Sam","created_at":` + at + `,"payment_started":false,"refunds":[]` + extra + `}`
+}
+
+func dbCopy(state, extra string) string {
+	return `{"id":"` + id1 + `","environment":"staging","file_name":"shop-staging.dump","state":"` + state + `","created_at":` + at + `,"requested_by_name":"Sam"` + extra + `}`
+}
 
 // metrics has a chart in every state, and among the points a zero and one that was not recorded.
 const metrics = `{"environment":"staging","range":"24h","step_seconds":300,"peak_seconds":300,"generated_at":` + at + `,
@@ -284,7 +335,7 @@ var defaults = map[string]string{
 	"cancelDeploy":           deploy("cancelled", ""),
 	"promoteRelease":         deploy("queued", ""),
 	"rollbackRelease":        deploy("queued", ""),
-	"getAppStatus":           `{"environment":"staging","deployed":true,"desired":1,"updated":1,"ready":1,"available":1,"copies":[{"name":"web-1","phase":"running","ready":true,"restarts":2,"started_at":` + at + `}]}`,
+	"getAppStatus":           `{"environment":"staging","deployed":true,"desired":1,"updated":1,"ready":1,"available":1,"without_room":0,"copies":[{"name":"web-1","phase":"running","ready":true,"restarts":2,"started_at":` + at + `}]}`,
 	"readLogs":               logs,
 	"listOutboundDomains":    `{"items":[` + refused + `,` + domain + `],"preapproved":["*.stripe.com"]}`,
 	"addOutboundDomain":      domain,
@@ -299,6 +350,20 @@ var defaults = map[string]string{
 	"switchOffService":       cache,
 	"changeServicePassword":  postgres,
 	"deleteServiceData":      postgres,
+	"getPlan":                plan,
+	"listOrders":             `{"items":[` + order("active", `,"invoice":{"number":"DPL/26-27/00001","issued_at":`+at+`}`) + `],"payments_open":true,"cluster_full":false}`,
+	"createOrder":            order("created", ""),
+	"payOrder":               payment,
+	"cancelOrder":            order("cancelled", ""),
+	"getCredit":              credit,
+	"setMonthlyLimit":        credit,
+	"createTopUp":            payment,
+	"getCreditStatement":     `{"month":"2026-12","opening_paise":0,"closing_paise":45050,"entries":[{"kind":"usage","amount_paise":-4950,"at":"2026-12-01T18:30:00Z"},{"kind":"top_up","amount_paise":50000,"at":"2026-12-01T10:00:00Z"}],"usage":[{"day":"2026-12-02","app":"web","environment":"production","unit_minutes":2970}]}`,
+	"getScaling":             scaling,
+	"setScaling":             scaling,
+	"listDatabaseCopies":     `{"available":true,"databases":["staging"],"items":[` + dbCopy("ready", `,"size_bytes":1048576,"expires_at":`+at) + `]}`,
+	"createDatabaseCopy":     dbCopy("queued", ""),
+	"downloadDatabaseCopy":   `{"url":"$URL/files/shop.dump?signature=s3cret","file_name":"shop-staging.dump","expires_at":` + at + `}`,
 	"getRegistryCredential":  saved,
 	"setRegistryCredential":  saved,
 	"testRegistryCredential": `{"ok":true,"message":"The image can be pulled."}`,
