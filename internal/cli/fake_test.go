@@ -284,7 +284,7 @@ const (
 	saved    = `{"configured":true,"kind":"github","host":"ghcr.io","username":"octocat","updated_at":` + at + `}`
 	domain   = `{"id":"` + id1 + `","domain":"api.example.com","state":"pending","preapproved":false,"reason":"Rates","note":"","requested_by":"Sam","requested_at":` + at + `}`
 	refused  = `{"id":"` + id2 + `","domain":"api.example.com","state":"refused","preapproved":false,"reason":"","note":"Say\nwhy.","requested_by":"Sam","requested_at":` + at + `,"decided_at":` + at + `}`
-	postgres = `{"name":"database","state":"off","enabled":false,"has_kept_data":true,"variables":["DATABASE_URL"],"restarts_apps":1,"database":{"connection_limit":3,"size_limit_bytes":262144000,"size_bytes":220200960,"size_state":"near_limit"}}`
+	postgres = `{"name":"database","state":"off","enabled":false,"has_kept_data":true,"variables":["DATABASE_URL"],"restarts_apps":1,"database":{"connection_limit":10,"size_limit_bytes":262144000,"size_bytes":220200960,"size_state":"near_limit","needs_plan":false}}`
 	cache    = `{"name":"redis","state":"on","enabled":true,"has_kept_data":false,"variables":["REDIS_URL"],"restarts_apps":1,"redis":{"memory_limit_bytes":67108864}}`
 	price    = `{"id":"` + id1 + `","years":1,"list_paise":2500000,"discount_percent":30,"discount_paise":750000,"tax_basis_points":0,"tax_paise":0,"total_paise":1750000}`
 	limits   = `{"cpu_millis":1000,"memory_mb":4096,"database_mb":1024,"database_connections":10}`

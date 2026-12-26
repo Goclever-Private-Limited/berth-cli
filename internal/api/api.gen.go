@@ -165,6 +165,7 @@ const (
 	NearLimit DatabaseSizeState = "near_limit"
 	Ok        DatabaseSizeState = "ok"
 	OverLimit DatabaseSizeState = "over_limit"
+	Paused    DatabaseSizeState = "paused"
 	Unknown   DatabaseSizeState = "unknown"
 )
 
@@ -176,6 +177,8 @@ func (e DatabaseSizeState) Valid() bool {
 	case Ok:
 		return true
 	case OverLimit:
+		return true
+	case Paused:
 		return true
 	case Unknown:
 		return true
@@ -943,7 +946,9 @@ type DatabaseCopyState string
 // DatabaseDetails defines model for DatabaseDetails.
 type DatabaseDetails struct {
 	ConnectionLimit int               `json:"connection_limit"`
+	KeptUntil       *time.Time        `json:"kept_until,omitempty"`
 	Name            *string           `json:"name,omitempty"`
+	NeedsPlan       bool              `json:"needs_plan"`
 	SizeBytes       *float64          `json:"size_bytes,omitempty"`
 	SizeLimitBytes  float64           `json:"size_limit_bytes"`
 	SizeState       DatabaseSizeState `json:"size_state"`

@@ -48,3 +48,17 @@ func TestServicesListSaysWhatIsNotKnown(t *testing.T) {
 		t.Fatalf("a database that was never on has no size:\n%s%s", r.out, r.err)
 	}
 }
+
+func TestServicesListSaysWhyPostgresIsPaused(t *testing.T) {
+	f := newFake(t)
+	signedIn(t, f)
+	args := []string{"services", "list", "-p", "shop", "-e", "staging"}
+	paused := strings.Replace(postgres, `"size_bytes":220200960,"size_state":"near_limit"`, `"size_state":"paused"`, 1)
+	ended := strings.Replace(paused, `"needs_plan":false`, `"needs_plan":true,"kept_until":"2027-01-25T12:00:00Z"`, 1)
+	stopped := strings.Replace(paused, `"state":"off","enabled":false,"has_kept_data":true`, `"state":"on","enabled":true,"has_kept_data":false`, 1)
+	f.on("listServices", answer{0, `{"items":[` + ended + `]}`}, answer{0, `{"items":[` + stopped + `]}`})
+	r := run(t, "", args)
+	ok(t, r, "data kept until 2027-01-25 at least, needs a yearly plan")
+	ok(t, r, "not read while paused, of 250 MiB")
+	ok(t, run(t, "", args), "on, paused while the apps are stopped")
+}

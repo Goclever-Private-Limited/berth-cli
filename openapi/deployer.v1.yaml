@@ -623,8 +623,13 @@ components:
             properties:
                 connection_limit:
                     type: integer
+                kept_until:
+                    format: date-time
+                    type: string
                 name:
                     type: string
+                needs_plan:
+                    type: boolean
                 size_bytes:
                     format: double
                     type: number
@@ -637,6 +642,7 @@ components:
                 - connection_limit
                 - size_limit_bytes
                 - size_state
+                - needs_plan
             type: object
         DatabaseSizeState:
             enum:
@@ -644,6 +650,7 @@ components:
                 - near_limit
                 - over_limit
                 - unknown
+                - paused
             type: string
         Deploy:
             properties:
