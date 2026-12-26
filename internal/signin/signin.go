@@ -1,5 +1,5 @@
 // Package signin runs the OAuth device authorization grant (RFC 8628): it shows a code, the person approves it in a
-// browser on any machine, and the sign-in service answers with an ID token.
+// browser on any machine, and the API answers with the CLI's token.
 package signin
 
 import (
@@ -44,6 +44,10 @@ func (c Code) Link() string {
 type Flow struct {
 	Settings api.CliSignIn
 	HTTP     *http.Client
+	// Device names this machine, so that the person who approves can recognise it.
+	Device string
+	// Client is berth and its version, as the list of terminals shows it.
+	Client string
 	// Sleep waits between polls; tests replace it.
 	Sleep func(context.Context, time.Duration) error
 }
@@ -55,10 +59,15 @@ func (f Flow) Start(ctx context.Context) (Code, error) {
 			return Code{}, err
 		}
 	}
+	form := url.Values{"client_id": {f.Settings.ClientId}}
+	if len(f.Settings.Scopes) > 0 {
+		form.Set("scope", strings.Join(f.Settings.Scopes, " "))
+	}
+	if f.Device != "" {
+		form.Set("device_name", f.Device)
+	}
 	var c Code
-	status, _, err := f.post(ctx, f.Settings.DeviceAuthorizationUrl, url.Values{
-		"client_id": {f.Settings.ClientId}, "scope": {strings.Join(f.Settings.Scopes, " ")},
-	}, &c)
+	status, _, err := f.post(ctx, f.Settings.DeviceAuthorizationUrl, form, &c)
 	switch {
 	case err != nil:
 		return Code{}, err
@@ -77,8 +86,14 @@ func (f Flow) Start(ctx context.Context) (Code, error) {
 	return c, nil
 }
 
-// Wait polls until the person approves, and returns the ID token.
-func (f Flow) Wait(ctx context.Context, c Code) (string, error) {
+// Token is what an approved sign-in gives.
+type Token struct {
+	AccessToken string `json:"access_token"`
+	ExpiresIn   int    `json:"expires_in"`
+}
+
+// Wait polls until the person approves, and returns the token.
+func (f Flow) Wait(ctx context.Context, c Code) (Token, error) {
 	if c.ExpiresIn > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeoutCause(ctx, time.Duration(c.ExpiresIn)*time.Second, ErrExpired)
@@ -87,31 +102,29 @@ func (f Flow) Wait(ctx context.Context, c Code) (string, error) {
 	interval := time.Duration(c.Interval) * time.Second
 	for {
 		if err := f.sleep(ctx, interval); err != nil {
-			return "", cause(ctx, err)
+			return Token{}, cause(ctx, err)
 		}
-		var tok struct {
-			IDToken string `json:"id_token"`
-		}
+		var tok Token
 		status, code, err := f.post(ctx, f.Settings.TokenUrl, url.Values{
 			"grant_type":  {"urn:ietf:params:oauth:grant-type:device_code"},
 			"device_code": {c.DeviceCode}, "client_id": {f.Settings.ClientId},
 		}, &tok)
 		switch {
 		case ctx.Err() != nil:
-			return "", cause(ctx, ctx.Err())
+			return Token{}, cause(ctx, ctx.Err())
 		case err != nil || status >= 500:
 			continue // a dropped connection does not end the sign-in; the code's lifetime does
-		case status == http.StatusOK && tok.IDToken != "":
-			return tok.IDToken, nil
+		case status == http.StatusOK && tok.AccessToken != "":
+			return tok, nil
 		case code == "authorization_pending":
 		case code == "slow_down" || status == http.StatusTooManyRequests:
 			interval += 5 * time.Second
 		case code == "access_denied":
-			return "", ErrDenied
+			return Token{}, ErrDenied
 		case code == "expired_token" || code == "invalid_grant":
-			return "", ErrExpired
+			return Token{}, ErrExpired
 		default:
-			return "", fmt.Errorf("the sign-in service answered %d %s", status, code)
+			return Token{}, fmt.Errorf("the sign-in service answered %d %s", status, code)
 		}
 	}
 }
@@ -144,6 +157,9 @@ func (f Flow) post(ctx context.Context, address string, form url.Values, out any
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
+	if f.Client != "" {
+		req.Header.Set("User-Agent", f.Client)
+	}
 	resp, err := f.HTTP.Do(req)
 	if err != nil {
 		return 0, "", fmt.Errorf("cannot reach the sign-in service: %w", err)

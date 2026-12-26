@@ -19,7 +19,7 @@ func flow(t *testing.T, answers ...string) (Flow, *[]time.Duration) {
 		if len(answers) > 1 {
 			answers = answers[1:]
 		}
-		if a == `{"id_token":"ok"}` || a == `{}` {
+		if a == `{"access_token":"ok"}` || a == `{}` {
 			_, _ = io.WriteString(w, a)
 			return
 		}
@@ -36,10 +36,10 @@ func flow(t *testing.T, answers ...string) (Flow, *[]time.Duration) {
 
 func TestWait(t *testing.T) {
 	code := Code{DeviceCode: "d", ExpiresIn: 600, Interval: 5}
-	f, waits := flow(t, "authorization_pending", "slow_down", `{"id_token":"ok"}`)
+	f, waits := flow(t, "authorization_pending", "slow_down", `{"access_token":"ok"}`)
 	tok, err := f.Wait(context.Background(), code)
-	if err != nil || tok != "ok" {
-		t.Fatalf("%q %v", tok, err)
+	if err != nil || tok.AccessToken != "ok" {
+		t.Fatalf("%v %v", tok, err)
 	}
 	if w := *waits; len(w) != 3 || w[0] != 5*time.Second || w[2] != 10*time.Second {
 		t.Fatalf("slow_down must add 5 seconds, waited %v", w)

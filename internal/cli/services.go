@@ -22,6 +22,12 @@ var serviceStates = map[api.ServiceState]string{
 	api.ServiceStateFailed:   "needs attention",
 }
 
+var diskStates = map[api.DatabaseDiskState]string{
+	api.DatabaseDiskStateReadOnly: "read-only because its disk is full",
+	api.DatabaseDiskStatePaused:   "paused because its disk is full",
+	api.DatabaseDiskStateWaking:   "waking up",
+}
+
 // serviceTarget is one service of a project in one environment.
 type serviceTarget struct {
 	project string
@@ -54,6 +60,9 @@ func (c *command) servicesCmd() *cobra.Command {
 				}
 				table(w, "This environment has no services.", []string{"SERVICE", "STATE", "SIZE", "VARIABLES"}, rows)
 				for _, s := range l.Items {
+					if d := diskHelp(s); d != "" {
+						say(w, "\n%s: %s", s.Name, d)
+					}
 					if p := text(s.Problem); p != "" {
 						say(w, "\n%s: the last change did not finish. %s", s.Name, oneLine(p))
 					}
@@ -121,7 +130,17 @@ live apps restart, and may fail to connect for about a minute. Redis restarts to
 	}
 	c.serviceFlags(remove)
 	remove.Flags().StringVar(&confirmDelete, "confirm", "", "the project's name, to delete without a question")
-	return group("services", "Manage a project's Postgres and Redis", list, on, off, password, remove)
+
+	wake := &cobra.Command{
+		Use: "wake database", Short: "Start a Postgres that was paused because its disk is full", Args: cobra.ExactArgs(1),
+		Long: `Start a Postgres that Deployer paused because its disk is full. It runs for an hour, read-only, so that you can delete
+data or make a copy. It keeps running once it takes less than its disk; otherwise it is paused again.`,
+		RunE: c.onService(func(cmd *cobra.Command, client *api.Client, t serviceTarget) error {
+			return c.changeService(cmd.Context(), client.WakeDatabase, t, "Waking")
+		}),
+	}
+	c.serviceFlags(wake)
+	return group("services", "Manage a project's Postgres and Redis", list, on, off, wake, password, remove)
 }
 
 func (c *command) serviceFlags(cmd *cobra.Command) {
@@ -169,7 +188,9 @@ func serviceState(s api.Service) string {
 		if s.Database != nil && s.Database.KeptUntil != nil {
 			state += " until " + s.Database.KeptUntil.Local().Format("2006-01-02") + " at least"
 		}
-	case s.Enabled && s.Database != nil && s.Database.SizeState == api.Paused:
+	case s.Enabled && s.Database != nil && diskStates[diskOf(s).State] != "":
+		state += ", " + diskStates[diskOf(s).State]
+	case s.Enabled && s.Database != nil && s.Database.SizeState == api.DatabaseSizeStatePaused:
 		state += ", paused while the apps are stopped"
 	}
 	if !s.Enabled && s.Database != nil && s.Database.NeedsPlan {
@@ -185,17 +206,42 @@ func serviceSize(s api.Service) string {
 		return "up to " + figure(s.Redis.MemoryLimitBytes, api.MetricChartUnitBytes)
 	case s.Database == nil || (!s.Enabled && !s.HasKeptData):
 		return "-"
-	case s.Database.SizeState == api.Paused:
+	case s.Database.SizeState == api.DatabaseSizeStatePaused:
 		return "not read while paused, of " + figure(s.Database.SizeLimitBytes, api.MetricChartUnitBytes)
 	case s.Database.SizeBytes == nil:
 		return "not known, of " + figure(s.Database.SizeLimitBytes, api.MetricChartUnitBytes)
 	}
 	size := figure(*s.Database.SizeBytes, api.MetricChartUnitBytes) + " of " + figure(s.Database.SizeLimitBytes, api.MetricChartUnitBytes)
 	switch s.Database.SizeState {
-	case api.NearLimit:
+	case api.DatabaseSizeStateNearLimit:
 		size += ", over 80% of the plan"
-	case api.OverLimit:
+	case api.DatabaseSizeStateOverLimit:
 		size += ", over the plan"
 	}
 	return size
+}
+
+func diskOf(s api.Service) api.DatabaseDisk {
+	if s.Database == nil || s.Database.Disk == nil {
+		return api.DatabaseDisk{}
+	}
+	return *s.Database.Disk
+}
+
+// diskHelp says how full a database's disk is, once that matters, and what to do.
+func diskHelp(s api.Service) string {
+	d := diskOf(s)
+	used := "its data and log fill the disk of " + figure(d.LimitBytes, api.MetricChartUnitBytes)
+	if d.UsedBytes != nil {
+		used = "its data and log take " + figure(*d.UsedBytes, api.MetricChartUnitBytes) + " of a disk of " + figure(d.LimitBytes, api.MetricChartUnitBytes)
+	}
+	switch d.State {
+	case api.DatabaseDiskStateNearLimit:
+		return used + ". At 100% it becomes read-only. Delete what you do not need."
+	case api.DatabaseDiskStateReadOnly:
+		return used + ". To delete data, first run on its own: SET default_transaction_read_only = off;"
+	case api.DatabaseDiskStatePaused:
+		return used + ". Start it for an hour, to delete data or make a copy, with: berth services wake database"
+	}
+	return ""
 }

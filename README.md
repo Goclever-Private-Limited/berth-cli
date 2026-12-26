@@ -39,7 +39,8 @@ berth whoami
 `berth` prints a link and opens it in your browser, which may be on another machine. Approve only a sign-in that you
 started yourself. The token is kept in your system's keychain: Keychain on macOS, Credential Manager on Windows, and
 the Secret Service (GNOME Keyring, KWallet) on Linux. `berth logout` ends the sign-in; `berth logout --all` also ends
-every browser and other terminal.
+every browser and other terminal. `berth terminals list` shows where you are signed in, and `berth terminals end <id>`
+ends one of them.
 
 A server or a pipeline has no keychain. Use a project token there, as below.
 
@@ -87,6 +88,8 @@ berth credit add 500
 - Secrets come from stdin, a file or a hidden prompt, never from the command line.
 - `berth services` switches a project's Postgres (`database`) and Redis on and off in one environment. The apps restart
   with the connection details as variables. Switched off, Postgres keeps its data until `delete-data`; Redis does not.
+  `berth services list` says when a database's disk is almost full; `berth services wake database` starts one that was
+  paused for it, so that you can delete data.
 - `berth copies` makes files of a project's Postgres that you can download, up to 3 a day. A download never replaces a
   file, and only you can read it.
 - `berth orders pay` and `berth credit add` open the payment company's page in a browser on this machine, so they do not

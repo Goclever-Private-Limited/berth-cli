@@ -167,7 +167,7 @@ func (f *fake) idp(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		_, _ = io.WriteString(w, `{"error":"authorization_pending"}`)
 	default:
-		_, _ = io.WriteString(w, `{"id_token":"the-id-token"}`)
+		_, _ = io.WriteString(w, `{"access_token":"`+cliToken+`","token_type":"Bearer","expires_in":7776000}`)
 	}
 }
 
@@ -315,12 +315,11 @@ const metrics = `{"environment":"staging","range":"24h","step_seconds":300,"peak
 
 // defaults is the answer to each operation that has one.
 var defaults = map[string]string{
-	"getCliSignIn":           `{"client_id":"the-cli","device_authorization_url":"$URL/idp/device","token_url":"$URL/idp/token","scopes":["openid","email"]}`,
-	"createCliSession":       `{"token":"` + cliToken + `","expires_at":` + at + `,"user":` + user + `}`,
+	"getCliSignIn":           `{"client_id":"the-cli","device_authorization_url":"$URL/idp/device","token_url":"$URL/idp/token","scopes":[]}`,
 	"getCliSupport":          `{"minimum_version":"0.1.0"}`,
-	"logout":                 `{"end_session_url":""}`,
-	"logoutAll":              `{"end_session_url":""}`,
 	"getMe":                  user,
+	"listTerminals":          `{"items":[{"id":"` + id1 + `","device_name":"sams-laptop","client":"berth 1.2.3","created_at":` + at + `,"last_seen_at":` + at + `,"expires_at":` + at + `,"current":true}]}`,
+	"wakeDatabase":           postgres,
 	"listProjects":           `{"items":[{"name":"shop","display_name":"Shop","role":"owner","created_at":` + at + `}]}`,
 	"createProject":          project,
 	"getProject":             project,

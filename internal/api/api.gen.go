@@ -160,27 +160,54 @@ func (e DatabaseCopyState) Valid() bool {
 	}
 }
 
+// Defines values for DatabaseDiskState.
+const (
+	DatabaseDiskStateNearLimit DatabaseDiskState = "near_limit"
+	DatabaseDiskStateOk        DatabaseDiskState = "ok"
+	DatabaseDiskStatePaused    DatabaseDiskState = "paused"
+	DatabaseDiskStateReadOnly  DatabaseDiskState = "read_only"
+	DatabaseDiskStateWaking    DatabaseDiskState = "waking"
+)
+
+// Valid indicates whether the value is a known member of the DatabaseDiskState enum.
+func (e DatabaseDiskState) Valid() bool {
+	switch e {
+	case DatabaseDiskStateNearLimit:
+		return true
+	case DatabaseDiskStateOk:
+		return true
+	case DatabaseDiskStatePaused:
+		return true
+	case DatabaseDiskStateReadOnly:
+		return true
+	case DatabaseDiskStateWaking:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DatabaseSizeState.
 const (
-	NearLimit DatabaseSizeState = "near_limit"
-	Ok        DatabaseSizeState = "ok"
-	OverLimit DatabaseSizeState = "over_limit"
-	Paused    DatabaseSizeState = "paused"
-	Unknown   DatabaseSizeState = "unknown"
+	DatabaseSizeStateNearLimit DatabaseSizeState = "near_limit"
+	DatabaseSizeStateOk        DatabaseSizeState = "ok"
+	DatabaseSizeStateOverLimit DatabaseSizeState = "over_limit"
+	DatabaseSizeStatePaused    DatabaseSizeState = "paused"
+	DatabaseSizeStateUnknown   DatabaseSizeState = "unknown"
 )
 
 // Valid indicates whether the value is a known member of the DatabaseSizeState enum.
 func (e DatabaseSizeState) Valid() bool {
 	switch e {
-	case NearLimit:
+	case DatabaseSizeStateNearLimit:
 		return true
-	case Ok:
+	case DatabaseSizeStateOk:
 		return true
-	case OverLimit:
+	case DatabaseSizeStateOverLimit:
 		return true
-	case Paused:
+	case DatabaseSizeStatePaused:
 		return true
-	case Unknown:
+	case DatabaseSizeStateUnknown:
 		return true
 	default:
 		return false
@@ -790,13 +817,6 @@ type BlockedDomainList struct {
 	Proxy bool            `json:"proxy"`
 }
 
-// CliSession defines model for CliSession.
-type CliSession struct {
-	ExpiresAt time.Time `json:"expires_at"`
-	Token     string    `json:"token"`
-	User      User      `json:"user"`
-}
-
 // CliSignIn defines model for CliSignIn.
 type CliSignIn struct {
 	ClientId               string   `json:"client_id"`
@@ -822,11 +842,6 @@ type CopyStatus struct {
 // CreateApp defines model for CreateApp.
 type CreateApp struct {
 	Name Name `json:"name"`
-}
-
-// CreateCliSession defines model for CreateCliSession.
-type CreateCliSession struct {
-	IdToken string `json:"id_token"`
 }
 
 // CreateDatabaseCopy defines model for CreateDatabaseCopy.
@@ -946,6 +961,7 @@ type DatabaseCopyState string
 // DatabaseDetails defines model for DatabaseDetails.
 type DatabaseDetails struct {
 	ConnectionLimit int               `json:"connection_limit"`
+	Disk            *DatabaseDisk     `json:"disk,omitempty"`
 	KeptUntil       *time.Time        `json:"kept_until,omitempty"`
 	Name            *string           `json:"name,omitempty"`
 	NeedsPlan       bool              `json:"needs_plan"`
@@ -953,6 +969,18 @@ type DatabaseDetails struct {
 	SizeLimitBytes  float64           `json:"size_limit_bytes"`
 	SizeState       DatabaseSizeState `json:"size_state"`
 }
+
+// DatabaseDisk defines model for DatabaseDisk.
+type DatabaseDisk struct {
+	AwakeUntil *time.Time        `json:"awake_until,omitempty"`
+	LimitBytes float64           `json:"limit_bytes"`
+	MeasuredAt *time.Time        `json:"measured_at,omitempty"`
+	State      DatabaseDiskState `json:"state"`
+	UsedBytes  *float64          `json:"used_bytes,omitempty"`
+}
+
+// DatabaseDiskState defines model for DatabaseDiskState.
+type DatabaseDiskState string
 
 // DatabaseSizeState defines model for DatabaseSizeState.
 type DatabaseSizeState string
@@ -1082,11 +1110,6 @@ type Invoice struct {
 type LogLine struct {
 	At   time.Time `json:"at"`
 	Text string    `json:"text"`
-}
-
-// Logout defines model for Logout.
-type Logout struct {
-	EndSessionUrl string `json:"end_session_url"`
 }
 
 // Logs defines model for Logs.
@@ -1418,6 +1441,22 @@ type Suspension struct {
 	Since  time.Time `json:"since"`
 }
 
+// Terminal defines model for Terminal.
+type Terminal struct {
+	Client     string             `json:"client"`
+	CreatedAt  time.Time          `json:"created_at"`
+	Current    bool               `json:"current"`
+	DeviceName string             `json:"device_name"`
+	ExpiresAt  time.Time          `json:"expires_at"`
+	Id         openapi_types.UUID `json:"id"`
+	LastSeenAt time.Time          `json:"last_seen_at"`
+}
+
+// TerminalList defines model for TerminalList.
+type TerminalList struct {
+	Items []Terminal `json:"items"`
+}
+
 // TokenRole defines model for TokenRole.
 type TokenRole string
 
@@ -1614,9 +1653,6 @@ type DeleteServiceDataParams struct {
 // ReceiveCashfreeWebhookJSONBody defines body for ReceiveCashfreeWebhook for application/json ContentType.
 type ReceiveCashfreeWebhookJSONBody = map[string]any
 
-// CreateCliSessionJSONRequestBody defines body for CreateCliSession for application/json ContentType.
-type CreateCliSessionJSONRequestBody = CreateCliSession
-
 // AcceptInvitationJSONRequestBody defines body for AcceptInvitation for application/json ContentType.
 type AcceptInvitationJSONRequestBody = InvitationToken
 
@@ -1763,14 +1799,6 @@ type ClientInterface interface {
 	// GetCliSignIn performs a GET /v1/auth/cli (the `GetCliSignIn` operationId) request.
 	GetCliSignIn(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateCliSessionWithBody performs a POST /v1/auth/cli (the `CreateCliSession` operationId) request,
-	// with any type of body and a specified content type.
-	CreateCliSessionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// CreateCliSession performs a POST /v1/auth/cli (the `CreateCliSession` operationId) request.
-	// Takes a body of the `application/json` content type.
-	CreateCliSession(ctx context.Context, body CreateCliSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// Logout performs a POST /v1/auth/logout (the `Logout` operationId) request.
 	Logout(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1798,6 +1826,12 @@ type ClientInterface interface {
 
 	// GetMe performs a GET /v1/me (the `GetMe` operationId) request.
 	GetMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListTerminals performs a GET /v1/me/terminals (the `ListTerminals` operationId) request.
+	ListTerminals(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EndTerminal performs a DELETE /v1/me/terminals/{terminal_id} (the `EndTerminal` operationId) request.
+	EndTerminal(ctx context.Context, terminalId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetPlan performs a GET /v1/plan (the `GetPlan` operationId) request.
 	GetPlan(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -2021,6 +2055,9 @@ type ClientInterface interface {
 	// ChangeServicePassword performs a POST /v1/projects/{project}/environments/{environment}/services/{service}/password (the `ChangeServicePassword` operationId) request.
 	ChangeServicePassword(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// WakeDatabase performs a POST /v1/projects/{project}/environments/{environment}/services/{service}/wake (the `WakeDatabase` operationId) request.
+	WakeDatabase(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListInvitations performs a GET /v1/projects/{project}/invitations (the `ListInvitations` operationId) request.
 	ListInvitations(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -2103,34 +2140,6 @@ type ClientInterface interface {
 // GetCliSignIn performs a GET /v1/auth/cli (the `GetCliSignIn` operationId) request.
 func (c *Client) GetCliSignIn(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetCliSignInRequest(c.Server)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// CreateCliSessionWithBody performs a POST /v1/auth/cli (the `CreateCliSession` operationId) request,
-// with any type of body and a specified content type.
-func (c *Client) CreateCliSessionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateCliSessionRequestWithBody(c.Server, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// CreateCliSession performs a POST /v1/auth/cli (the `CreateCliSession` operationId) request.
-// Takes a body of the `application/json` content type.
-func (c *Client) CreateCliSession(ctx context.Context, body CreateCliSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateCliSessionRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2239,6 +2248,32 @@ func (c *Client) PreviewInvitation(ctx context.Context, body PreviewInvitationJS
 // GetMe performs a GET /v1/me (the `GetMe` operationId) request.
 func (c *Client) GetMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetMeRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListTerminals performs a GET /v1/me/terminals (the `ListTerminals` operationId) request.
+func (c *Client) ListTerminals(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListTerminalsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EndTerminal performs a DELETE /v1/me/terminals/{terminal_id} (the `EndTerminal` operationId) request.
+func (c *Client) EndTerminal(ctx context.Context, terminalId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEndTerminalRequest(c.Server, terminalId)
 	if err != nil {
 		return nil, err
 	}
@@ -3111,6 +3146,19 @@ func (c *Client) ChangeServicePassword(ctx context.Context, project ProjectPath,
 	return c.Client.Do(req)
 }
 
+// WakeDatabase performs a POST /v1/projects/{project}/environments/{environment}/services/{service}/wake (the `WakeDatabase` operationId) request.
+func (c *Client) WakeDatabase(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWakeDatabaseRequest(c.Server, project, environment, service)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListInvitations performs a GET /v1/projects/{project}/invitations (the `ListInvitations` operationId) request.
 func (c *Client) ListInvitations(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListInvitationsRequest(c.Server, project)
@@ -3436,46 +3484,6 @@ func NewGetCliSignInRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
-// NewCreateCliSessionRequest calls the generic CreateCliSession builder with application/json body
-func NewCreateCliSessionRequest(server string, body CreateCliSessionJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := runtime.JSONMarshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewCreateCliSessionRequestWithBody(server, "application/json", bodyReader)
-}
-
-// NewCreateCliSessionRequestWithBody constructs an http.Request for the CreateCliSession method, with any body, and a specified content type
-func NewCreateCliSessionRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/v1/auth/cli"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
 // NewLogoutRequest constructs an http.Request for the Logout method
 func NewLogoutRequest(server string) (*http.Request, error) {
 	var err error
@@ -3657,6 +3665,67 @@ func NewGetMeRequest(server string) (*http.Request, error) {
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListTerminalsRequest constructs an http.Request for the ListTerminals method
+func NewListTerminalsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/me/terminals"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewEndTerminalRequest constructs an http.Request for the EndTerminal method
+func NewEndTerminalRequest(server string, terminalId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "terminal_id", terminalId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/me/terminals/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -6287,6 +6356,54 @@ func NewChangeServicePasswordRequest(server string, project ProjectPath, environ
 	return req, nil
 }
 
+// NewWakeDatabaseRequest constructs an http.Request for the WakeDatabase method
+func NewWakeDatabaseRequest(server string, project ProjectPath, environment EnvironmentPath, service ServicePath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "environment", environment, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "service", service, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/environments/" + pathParam1 + "/services/" + pathParam2 + "/wake"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListInvitationsRequest constructs an http.Request for the ListInvitations method
 func NewListInvitationsRequest(server string, project ProjectPath) (*http.Request, error) {
 	var err error
@@ -7000,16 +7117,6 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetCliSignInWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetCliSignInResponse, error)
 
-	// CreateCliSessionWithBodyWithResponse performs a POST /v1/auth/cli (the `CreateCliSession` operationId) request,
-	// with any type of body and a specified content type.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	CreateCliSessionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateCliSessionResponse, error)
-
-	// CreateCliSessionWithResponse performs a POST /v1/auth/cli (the `CreateCliSession` operationId) request.
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	CreateCliSessionWithResponse(ctx context.Context, body CreateCliSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateCliSessionResponse, error)
-
 	// LogoutWithResponse performs a POST /v1/auth/logout (the `Logout` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -7049,6 +7156,16 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetMeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMeResponse, error)
+
+	// ListTerminalsWithResponse performs a GET /v1/me/terminals (the `ListTerminals` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListTerminalsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListTerminalsResponse, error)
+
+	// EndTerminalWithResponse performs a DELETE /v1/me/terminals/{terminal_id} (the `EndTerminal` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	EndTerminalWithResponse(ctx context.Context, terminalId openapi_types.UUID, reqEditors ...RequestEditorFn) (*EndTerminalResponse, error)
 
 	// GetPlanWithResponse performs a GET /v1/plan (the `GetPlan` operationId) request.
 	//
@@ -7370,6 +7487,11 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	ChangeServicePasswordWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*ChangeServicePasswordResponse, error)
 
+	// WakeDatabaseWithResponse performs a POST /v1/projects/{project}/environments/{environment}/services/{service}/wake (the `WakeDatabase` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WakeDatabaseWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*WakeDatabaseResponse, error)
+
 	// ListInvitationsWithResponse performs a GET /v1/projects/{project}/invitations (the `ListInvitations` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -7529,66 +7651,11 @@ func (r GetCliSignInResponse) ContentType() string {
 	return ""
 }
 
-type CreateCliSessionResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON201 the response for an HTTP 201 `application/json` response
-	JSON201 *CliSession
-	// JSONDefault the response for an HTTP default `application/json` response
-	JSONDefault *Error
-}
-
-// GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r CreateCliSessionResponse) GetJSON201() *CliSession {
-	return r.JSON201
-}
-
-// GetJSONDefault returns the response for an HTTP default `application/json` response
-func (r CreateCliSessionResponse) GetJSONDefault() *Error {
-	return r.JSONDefault
-}
-
-// GetBody returns the raw response body bytes
-func (r CreateCliSessionResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r CreateCliSessionResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r CreateCliSessionResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r CreateCliSessionResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type LogoutResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Logout
 	// JSONDefault the response for an HTTP default `application/json` response
 	JSONDefault *Error
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r LogoutResponse) GetJSON200() *Logout {
-	return r.JSON200
 }
 
 // GetJSONDefault returns the response for an HTTP default `application/json` response
@@ -7628,15 +7695,8 @@ func (r LogoutResponse) ContentType() string {
 type LogoutAllResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Logout
 	// JSONDefault the response for an HTTP default `application/json` response
 	JSONDefault *Error
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r LogoutAllResponse) GetJSON200() *Logout {
-	return r.JSON200
 }
 
 // GetJSONDefault returns the response for an HTTP default `application/json` response
@@ -7859,6 +7919,95 @@ func (r GetMeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetMeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListTerminalsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TerminalList
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListTerminalsResponse) GetJSON200() *TerminalList {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListTerminalsResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListTerminalsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListTerminalsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListTerminalsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListTerminalsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EndTerminalResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r EndTerminalResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r EndTerminalResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EndTerminalResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EndTerminalResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EndTerminalResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -10196,6 +10345,54 @@ func (r ChangeServicePasswordResponse) ContentType() string {
 	return ""
 }
 
+type WakeDatabaseResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *Service
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r WakeDatabaseResponse) GetJSON202() *Service {
+	return r.JSON202
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r WakeDatabaseResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r WakeDatabaseResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WakeDatabaseResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WakeDatabaseResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WakeDatabaseResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListInvitationsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -10940,28 +11137,6 @@ func (c *ClientWithResponses) GetCliSignInWithResponse(ctx context.Context, reqE
 	return ParseGetCliSignInResponse(rsp)
 }
 
-// CreateCliSessionWithBodyWithResponse performs a POST /v1/auth/cli (the `CreateCliSession` operationId) request,
-// with any type of body and a specified content type.
-//
-// Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) CreateCliSessionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateCliSessionResponse, error) {
-	rsp, err := c.CreateCliSessionWithBody(ctx, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCreateCliSessionResponse(rsp)
-}
-
-// CreateCliSessionWithResponse performs a POST /v1/auth/cli (the `CreateCliSession` operationId) request.
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) CreateCliSessionWithResponse(ctx context.Context, body CreateCliSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateCliSessionResponse, error) {
-	rsp, err := c.CreateCliSession(ctx, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCreateCliSessionResponse(rsp)
-}
-
 // LogoutWithResponse performs a POST /v1/auth/logout (the `Logout` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -11048,6 +11223,28 @@ func (c *ClientWithResponses) GetMeWithResponse(ctx context.Context, reqEditors 
 		return nil, err
 	}
 	return ParseGetMeResponse(rsp)
+}
+
+// ListTerminalsWithResponse performs a GET /v1/me/terminals (the `ListTerminals` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListTerminalsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListTerminalsResponse, error) {
+	rsp, err := c.ListTerminals(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListTerminalsResponse(rsp)
+}
+
+// EndTerminalWithResponse performs a DELETE /v1/me/terminals/{terminal_id} (the `EndTerminal` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) EndTerminalWithResponse(ctx context.Context, terminalId openapi_types.UUID, reqEditors ...RequestEditorFn) (*EndTerminalResponse, error) {
+	rsp, err := c.EndTerminal(ctx, terminalId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEndTerminalResponse(rsp)
 }
 
 // GetPlanWithResponse performs a GET /v1/plan (the `GetPlan` operationId) request.
@@ -11754,6 +11951,17 @@ func (c *ClientWithResponses) ChangeServicePasswordWithResponse(ctx context.Cont
 	return ParseChangeServicePasswordResponse(rsp)
 }
 
+// WakeDatabaseWithResponse performs a POST /v1/projects/{project}/environments/{environment}/services/{service}/wake (the `WakeDatabase` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WakeDatabaseWithResponse(ctx context.Context, project ProjectPath, environment EnvironmentPath, service ServicePath, reqEditors ...RequestEditorFn) (*WakeDatabaseResponse, error) {
+	rsp, err := c.WakeDatabase(ctx, project, environment, service, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWakeDatabaseResponse(rsp)
+}
+
 // ListInvitationsWithResponse performs a GET /v1/projects/{project}/invitations (the `ListInvitations` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -12029,39 +12237,6 @@ func ParseGetCliSignInResponse(rsp *http.Response) (*GetCliSignInResponse, error
 	return response, nil
 }
 
-// ParseCreateCliSessionResponse parses an HTTP response from a CreateCliSessionWithResponse call
-func ParseCreateCliSessionResponse(rsp *http.Response) (*CreateCliSessionResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &CreateCliSessionResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest CliSession
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON201 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
-		var dest Error
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSONDefault = &dest
-
-	}
-
-	return response, nil
-}
-
 // ParseLogoutResponse parses an HTTP response from a LogoutWithResponse call
 func ParseLogoutResponse(rsp *http.Response) (*LogoutResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -12076,12 +12251,8 @@ func ParseLogoutResponse(rsp *http.Response) (*LogoutResponse, error) {
 	}
 
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Logout
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
+	case rsp.StatusCode == 204:
+		break // No content-type
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest Error
@@ -12109,12 +12280,8 @@ func ParseLogoutAllResponse(rsp *http.Response) (*LogoutAllResponse, error) {
 	}
 
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Logout
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
+	case rsp.StatusCode == 204:
+		break // No content-type
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest Error
@@ -12247,6 +12414,68 @@ func ParseGetMeResponse(rsp *http.Response) (*GetMeResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListTerminalsResponse parses an HTTP response from a ListTerminalsWithResponse call
+func ParseListTerminalsResponse(rsp *http.Response) (*ListTerminalsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListTerminalsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TerminalList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEndTerminalResponse parses an HTTP response from a EndTerminalWithResponse call
+func ParseEndTerminalResponse(rsp *http.Response) (*EndTerminalResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EndTerminalResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest Error
@@ -13850,6 +14079,39 @@ func ParseChangeServicePasswordResponse(rsp *http.Response) (*ChangeServicePassw
 	}
 
 	response := &ChangeServicePasswordResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest Service
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseWakeDatabaseResponse parses an HTTP response from a WakeDatabaseWithResponse call
+func ParseWakeDatabaseResponse(rsp *http.Response) (*WakeDatabaseResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WakeDatabaseResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

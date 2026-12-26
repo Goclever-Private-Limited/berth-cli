@@ -284,20 +284,6 @@ components:
                 - proxy
                 - items
             type: object
-        CliSession:
-            properties:
-                expires_at:
-                    format: date-time
-                    type: string
-                token:
-                    type: string
-                user:
-                    $ref: '#/components/schemas/User'
-            required:
-                - token
-                - expires_at
-                - user
-            type: object
         CliSignIn:
             properties:
                 client_id:
@@ -349,15 +335,6 @@ components:
                     $ref: '#/components/schemas/Name'
             required:
                 - name
-            type: object
-        CreateCliSession:
-            properties:
-                id_token:
-                    maxLength: 8192
-                    minLength: 1
-                    type: string
-            required:
-                - id_token
             type: object
         CreateDatabaseCopy:
             properties:
@@ -623,6 +600,8 @@ components:
             properties:
                 connection_limit:
                     type: integer
+                disk:
+                    $ref: '#/components/schemas/DatabaseDisk'
                 kept_until:
                     format: date-time
                     type: string
@@ -644,6 +623,34 @@ components:
                 - size_state
                 - needs_plan
             type: object
+        DatabaseDisk:
+            properties:
+                awake_until:
+                    format: date-time
+                    type: string
+                limit_bytes:
+                    format: double
+                    type: number
+                measured_at:
+                    format: date-time
+                    type: string
+                state:
+                    $ref: '#/components/schemas/DatabaseDiskState'
+                used_bytes:
+                    format: double
+                    type: number
+            required:
+                - limit_bytes
+                - state
+            type: object
+        DatabaseDiskState:
+            enum:
+                - ok
+                - near_limit
+                - read_only
+                - paused
+                - waking
+            type: string
         DatabaseSizeState:
             enum:
                 - ok
@@ -933,13 +940,6 @@ components:
             required:
                 - at
                 - text
-            type: object
-        Logout:
-            properties:
-                end_session_url:
-                    type: string
-            required:
-                - end_session_url
             type: object
         Logs:
             properties:
@@ -1717,6 +1717,44 @@ components:
                 - since
                 - reason
             type: object
+        Terminal:
+            properties:
+                client:
+                    type: string
+                created_at:
+                    format: date-time
+                    type: string
+                current:
+                    type: boolean
+                device_name:
+                    type: string
+                expires_at:
+                    format: date-time
+                    type: string
+                id:
+                    format: uuid
+                    type: string
+                last_seen_at:
+                    format: date-time
+                    type: string
+            required:
+                - id
+                - device_name
+                - client
+                - created_at
+                - last_seen_at
+                - expires_at
+                - current
+            type: object
+        TerminalList:
+            properties:
+                items:
+                    items:
+                        $ref: '#/components/schemas/Terminal'
+                    type: array
+            required:
+                - items
+            type: object
         TokenRole:
             enum:
                 - developer
@@ -1895,35 +1933,11 @@ paths:
             security: []
             tags:
                 - cli
-        post:
-            operationId: createCliSession
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/CreateCliSession'
-                required: true
-            responses:
-                "201":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/CliSession'
-                    description: ""
-                default:
-                    $ref: '#/components/responses/Error'
-            security: []
-            tags:
-                - cli
     /v1/auth/logout:
         post:
             operationId: logout
             responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Logout'
+                "204":
                     description: ""
                 default:
                     $ref: '#/components/responses/Error'
@@ -1935,11 +1949,7 @@ paths:
         post:
             operationId: logoutAll
             responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Logout'
+                "204":
                     description: ""
                 default:
                     $ref: '#/components/responses/Error'
@@ -2022,6 +2032,41 @@ paths:
                 - cli: []
             tags:
                 - account
+    /v1/me/terminals:
+        get:
+            operationId: listTerminals
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TerminalList'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - account
+    /v1/me/terminals/{terminal_id}:
+        delete:
+            operationId: endTerminal
+            responses:
+                "204":
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - account
+        parameters:
+            - in: path
+              name: terminal_id
+              required: true
+              schema:
+                format: uuid
+                type: string
     /v1/plan:
         get:
             operationId: getPlan
@@ -3080,6 +3125,26 @@ paths:
             - $ref: '#/components/parameters/ServicePath'
         post:
             operationId: changeServicePassword
+            responses:
+                "202":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Service'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - services
+    /v1/projects/{project}/environments/{environment}/services/{service}/wake:
+        parameters:
+            - $ref: '#/components/parameters/ProjectPath'
+            - $ref: '#/components/parameters/EnvironmentPath'
+            - $ref: '#/components/parameters/ServicePath'
+        post:
+            operationId: wakeDatabase
             responses:
                 "202":
                     content:

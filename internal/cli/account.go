@@ -8,7 +8,9 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
 	"github.com/Goclever-Private-Limited/berth-cli/internal/api"
@@ -47,7 +49,7 @@ The token is kept in the system keychain. In a pipeline, set DEPLOYER_TOKEN to a
 			if err != nil {
 				return err
 			}
-			flow := signin.Flow{Settings: how, HTTP: c.http, Sleep: c.sleep}
+			flow := signin.Flow{Settings: how, HTTP: c.http, Sleep: c.sleep, Device: deviceName(), Client: "berth/" + c.version}
 			code, err := flow.Start(ctx)
 			if err != nil {
 				return err
@@ -58,16 +60,18 @@ The token is kept in the system keychain. In a pipeline, set DEPLOYER_TOKEN to a
 					c.note("The browser did not open; copy the address instead.")
 				}
 			}
-			idToken, err := flow.Wait(ctx, code)
+			token, err := flow.Wait(ctx, code)
 			if err != nil {
 				return err
 			}
-			session, err := api.Do[api.CliSession](client.CreateCliSession(ctx, api.CreateCliSession{IdToken: idToken}))
+			expires := time.Now().Add(time.Duration(token.ExpiresIn) * time.Second)
+			signedIn, err := api.New(addr, token.AccessToken, c.version, c.http)
 			if err != nil {
 				return err
 			}
+			// The token is given out once, so it is kept before anything else can fail.
 			old, _ := settings.Token(addr)
-			if err := settings.SaveToken(addr, session.Token); err != nil {
+			if err := settings.SaveToken(addr, token.AccessToken); err != nil {
 				return err
 			}
 			if err := settings.Save(settings.File{APIURL: addr}); err != nil {
@@ -75,14 +79,18 @@ The token is kept in the system keychain. In a pipeline, set DEPLOYER_TOKEN to a
 			}
 			if old != "" { // the earlier sign-in on this machine is of no more use
 				if previous, err := api.New(addr, old, c.version, c.http); err == nil {
-					_, _ = api.Do[api.Logout](previous.Logout(ctx))
+					_ = api.Done(previous.Logout(ctx))
 				}
+			}
+			me, err := api.Do[api.User](signedIn.GetMe(ctx))
+			if err != nil {
+				return fmt.Errorf("you are signed in, but the API did not say as whom: %w", err)
 			}
 			if os.Getenv(envToken) != "" {
 				c.note("%s is set, so other commands use that token and not this sign-in.", envToken)
 			}
-			return c.show(map[string]any{"user": session.User, "expires_at": session.ExpiresAt, "api_url": addr}, func(w io.Writer) {
-				say(w, "Signed in as %s until %s.", session.User.Email, when(session.ExpiresAt))
+			return c.show(map[string]any{"user": me, "expires_at": expires, "api_url": addr}, func(w io.Writer) {
+				say(w, "Signed in as %s until %s.", me.Email, when(expires))
 			})
 		},
 	}
@@ -114,7 +122,7 @@ func (c *command) logoutCmd() *cobra.Command {
 			if all {
 				end = client.LogoutAll
 			}
-			_, callErr := api.Do[api.Logout](end(cmd.Context()))
+			callErr := api.Done(end(cmd.Context()))
 			if err := settings.DeleteToken(addr); err != nil {
 				return err
 			}
@@ -172,6 +180,61 @@ func (c *command) versionCmd() *cobra.Command {
 	}
 	cmd.Flags().BoolVar(&check, "check", false, "also ask the API for the oldest version it supports")
 	return cmd
+}
+
+// deviceName is what the person who approves a sign-in, and the list of terminals, call this machine.
+func deviceName() string {
+	name, err := os.Hostname()
+	if err != nil {
+		return ""
+	}
+	return name
+}
+
+func (c *command) terminalsCmd() *cobra.Command {
+	list := &cobra.Command{
+		Use: "list", Short: "Show where you are signed in with berth", Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			client, err := c.client()
+			if err != nil {
+				return err
+			}
+			l, err := api.Do[api.TerminalList](client.ListTerminals(cmd.Context()))
+			if err != nil {
+				return err
+			}
+			return c.show(l, func(w io.Writer) {
+				rows := [][]string{}
+				for _, t := range l.Items {
+					name := oneLine(t.DeviceName)
+					if t.Current {
+						name += " (this one)"
+					}
+					rows = append(rows, []string{t.Id.String(), name, oneLine(t.Client), when(t.LastSeenAt), when(t.ExpiresAt)})
+				}
+				table(w, "You are not signed in on any terminal.", []string{"ID", "DEVICE", "CLIENT", "LAST USED", "ENDS"}, rows)
+			})
+		},
+	}
+	end := &cobra.Command{
+		Use: "end <id>", Short: "Sign one terminal out", Args: cobra.ExactArgs(1),
+		Long: `Sign one terminal out, for example a machine you lost. "berth terminals list" shows the IDs.`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := uuid.Parse(args[0])
+			if err != nil {
+				return fmt.Errorf("%q is not a terminal's ID; see berth terminals list", args[0])
+			}
+			client, err := c.client()
+			if err != nil {
+				return err
+			}
+			if err := api.Done(client.EndTerminal(cmd.Context(), id)); err != nil {
+				return err
+			}
+			return c.done("Signed that terminal out.")
+		},
+	}
+	return group("terminals", "See and end your sign-ins with berth", list, end)
 }
 
 // openBrowser opens an address that signin has already checked to be http or https.
