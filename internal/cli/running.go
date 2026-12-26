@@ -28,6 +28,9 @@ func (c *command) statusCmd() *cobra.Command {
 				if m := text(s.Message); m != "" {
 					say(w, "%s", m)
 				}
+				if s.WithoutRoom > 0 {
+					say(w, "The cluster has no room for %d of its copies now. They start by themselves when there is.", s.WithoutRoom)
+				}
 				rows := [][]string{}
 				for _, p := range s.Copies {
 					rows = append(rows, []string{p.Name, p.Phase, strconv.FormatBool(p.Ready), strconv.Itoa(p.Restarts), when(p.StartedAt)})

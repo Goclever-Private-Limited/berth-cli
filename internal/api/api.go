@@ -62,6 +62,27 @@ func IsLoopback(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+// SafeAddress reports whether an address that the API named may be opened: https, or plain http on this machine only.
+func SafeAddress(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && u.Host != "" && (u.Scheme == "https" || (u.Scheme == "http" && IsLoopback(u.Hostname())))
+}
+
+// HasCode reports whether err is the API's answer with this error code.
+func HasCode(err error, code string) bool {
+	var f *Failure
+	return errors.As(err, &f) && f.Code == code
+}
+
+// WithoutAddress takes the address out of a failed request's error, for addresses that are themselves a secret.
+func WithoutAddress(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return ue.Err
+	}
+	return err
+}
+
 // HTTPClient returns a client that never follows a redirect, so a token is sent only to the address it is for.
 func HTTPClient() *http.Client {
 	return &http.Client{

@@ -61,12 +61,23 @@ berth secrets set API_KEY < api-key.txt
 
 berth services on database             # Postgres for every app of the project
 
+berth copies create --wait             # one file for pg_restore, kept for 7 days
+berth copies download <copy ID>
+
+berth scaling set --max 3              # copies under load, in production
+
 berth domains add api.stripe.com --reason "Card payments"
 berth metrics --range 7d
 
 berth promote --wait                   # run in production what staging runs
 berth deploys list --env production
 berth rollback <deploy ID> --env production --wait
+
+berth plan                             # the yearly plan and its prices
+berth orders create --years 1 --invoice-to "Acme Pvt Ltd"
+berth orders pay <order ID>
+berth credit set-limit 1000            # or pay as you go
+berth credit add 500
 ```
 
 `berth --help` lists every command, and `berth <command> --help` explains one.
@@ -76,6 +87,12 @@ berth rollback <deploy ID> --env production --wait
 - Secrets come from stdin, a file or a hidden prompt, never from the command line.
 - `berth services` switches a project's Postgres (`database`) and Redis on and off in one environment. The apps restart
   with the connection details as variables. Switched off, Postgres keeps its data until `delete-data`; Redis does not.
+- `berth copies` makes files of a project's Postgres that you can download, up to 3 a day. A download never replaces a
+  file, and only you can read it.
+- `berth orders pay` and `berth credit add` open the payment company's page in a browser on this machine, so they do not
+  work over SSH; pay in the web app there. Card and bank details never reach `berth` or Deployer. With `--output json`
+  they open nothing and print the page's address and the fields to post to it. Amounts are in whole rupees; in JSON
+  they are in paise.
 - An app reaches only the outside domains on its list, and each environment has its own. A pre-approved domain works
   within a minute; any other waits for approval. `berth domains blocked` shows what an app tried to reach and could not.
 - `berth metrics` never shows a missing figure as 0. It says `no data` when nothing was recorded, `not available` when
@@ -103,8 +120,8 @@ one of these:
 - [GitHub Actions](examples/github-actions.yml)
 - [GitLab CI](examples/gitlab-ci.yml)
 
-A project token deploys and manages variables. Some commands, such as `services`, `domains` and `metrics`, need a person
-who signed in; the API refuses the token there.
+A project token deploys and manages variables. Some commands, such as `services`, `copies`, `orders`, `credit`, `domains`
+and `metrics`, need a person who signed in; the API refuses the token there.
 
 ## Versions
 

@@ -167,8 +167,7 @@ func (f Flow) post(ctx context.Context, address string, form url.Values, out any
 }
 
 func checkAddress(raw string) error {
-	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" || (u.Scheme != "https" && (u.Scheme != "http" || !api.IsLoopback(u.Hostname()))) {
+	if !api.SafeAddress(raw) {
 		return fmt.Errorf("the API named an unsafe sign-in address, %q", raw)
 	}
 	return nil

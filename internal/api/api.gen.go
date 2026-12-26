@@ -88,6 +88,78 @@ func (e BlockedDomainReason) Valid() bool {
 	}
 }
 
+// Defines values for CreditEntryKind.
+const (
+	CreditEntryKindCorrection     CreditEntryKind = "correction"
+	CreditEntryKindRefund         CreditEntryKind = "refund"
+	CreditEntryKindRefundReturned CreditEntryKind = "refund_returned"
+	CreditEntryKindTopUp          CreditEntryKind = "top_up"
+	CreditEntryKindUsage          CreditEntryKind = "usage"
+)
+
+// Valid indicates whether the value is a known member of the CreditEntryKind enum.
+func (e CreditEntryKind) Valid() bool {
+	switch e {
+	case CreditEntryKindCorrection:
+		return true
+	case CreditEntryKindRefund:
+		return true
+	case CreditEntryKindRefundReturned:
+		return true
+	case CreditEntryKindTopUp:
+		return true
+	case CreditEntryKindUsage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreditStopReason.
+const (
+	MonthlyLimit CreditStopReason = "monthly_limit"
+	NoCredit     CreditStopReason = "no_credit"
+)
+
+// Valid indicates whether the value is a known member of the CreditStopReason enum.
+func (e CreditStopReason) Valid() bool {
+	switch e {
+	case MonthlyLimit:
+		return true
+	case NoCredit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DatabaseCopyState.
+const (
+	DatabaseCopyStateExpired DatabaseCopyState = "expired"
+	DatabaseCopyStateFailed  DatabaseCopyState = "failed"
+	DatabaseCopyStateQueued  DatabaseCopyState = "queued"
+	DatabaseCopyStateReady   DatabaseCopyState = "ready"
+	DatabaseCopyStateRunning DatabaseCopyState = "running"
+)
+
+// Valid indicates whether the value is a known member of the DatabaseCopyState enum.
+func (e DatabaseCopyState) Valid() bool {
+	switch e {
+	case DatabaseCopyStateExpired:
+		return true
+	case DatabaseCopyStateFailed:
+		return true
+	case DatabaseCopyStateQueued:
+		return true
+	case DatabaseCopyStateReady:
+		return true
+	case DatabaseCopyStateRunning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DatabaseSizeState.
 const (
 	NearLimit DatabaseSizeState = "near_limit"
@@ -415,11 +487,48 @@ func (e MetricTotalState) Valid() bool {
 	}
 }
 
+// Defines values for OrderState.
+const (
+	OrderStateActive             OrderState = "active"
+	OrderStateCancelled          OrderState = "cancelled"
+	OrderStateCreated            OrderState = "created"
+	OrderStateExpired            OrderState = "expired"
+	OrderStatePaid               OrderState = "paid"
+	OrderStateRefunded           OrderState = "refunded"
+	OrderStateScheduled          OrderState = "scheduled"
+	OrderStateWaitingForCapacity OrderState = "waiting_for_capacity"
+)
+
+// Valid indicates whether the value is a known member of the OrderState enum.
+func (e OrderState) Valid() bool {
+	switch e {
+	case OrderStateActive:
+		return true
+	case OrderStateCancelled:
+		return true
+	case OrderStateCreated:
+		return true
+	case OrderStateExpired:
+		return true
+	case OrderStatePaid:
+		return true
+	case OrderStateRefunded:
+		return true
+	case OrderStateScheduled:
+		return true
+	case OrderStateWaitingForCapacity:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Permission.
 const (
 	PermissionAppsManage      Permission = "apps.manage"
 	PermissionAuditRead       Permission = "audit.read"
 	PermissionBillingManage   Permission = "billing.manage"
+	PermissionDataExport      Permission = "data.export"
 	PermissionDeploy          Permission = "deploy"
 	PermissionLogsRead        Permission = "logs.read"
 	PermissionMembersManage   Permission = "members.manage"
@@ -441,6 +550,8 @@ func (e Permission) Valid() bool {
 		return true
 	case PermissionBillingManage:
 		return true
+	case PermissionDataExport:
+		return true
 	case PermissionDeploy:
 		return true
 	case PermissionLogsRead:
@@ -460,6 +571,27 @@ func (e Permission) Valid() bool {
 	case PermissionSecretsWrite:
 		return true
 	case PermissionTokensManage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RefundState.
+const (
+	RefundStateFailed    RefundState = "failed"
+	RefundStatePending   RefundState = "pending"
+	RefundStateSucceeded RefundState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the RefundState enum.
+func (e RefundState) Valid() bool {
+	switch e {
+	case RefundStateFailed:
+		return true
+	case RefundStatePending:
+		return true
+	case RefundStateSucceeded:
 		return true
 	default:
 		return false
@@ -608,6 +740,7 @@ type AppStatus struct {
 	Message     *string         `json:"message,omitempty"`
 	Ready       int             `json:"ready"`
 	Updated     int             `json:"updated"`
+	WithoutRoom int             `json:"without_room"`
 }
 
 // AuditEntry defines model for AuditEntry.
@@ -693,10 +826,21 @@ type CreateCliSession struct {
 	IdToken string `json:"id_token"`
 }
 
+// CreateDatabaseCopy defines model for CreateDatabaseCopy.
+type CreateDatabaseCopy struct {
+	Environment EnvironmentName `json:"environment"`
+}
+
 // CreateInvitation defines model for CreateInvitation.
 type CreateInvitation struct {
 	Email openapi_types.Email `json:"email"`
 	Role  Role                `json:"role"`
+}
+
+// CreateOrder defines model for CreateOrder.
+type CreateOrder struct {
+	BillingName string             `json:"billing_name"`
+	PriceId     openapi_types.UUID `json:"price_id"`
 }
 
 // CreateProject defines model for CreateProject.
@@ -718,6 +862,83 @@ type CreatedProjectToken struct {
 	Secret string       `json:"secret"`
 	Token  ProjectToken `json:"token"`
 }
+
+// Credit defines model for Credit.
+type Credit struct {
+	BalancePaise      int64       `json:"balance_paise"`
+	ClusterFull       bool        `json:"cluster_full"`
+	ForecastPaise     int64       `json:"forecast_paise"`
+	HasPlan           bool        `json:"has_plan"`
+	LastsUntil        *time.Time  `json:"lasts_until,omitempty"`
+	MonthlyLimitPaise *int64      `json:"monthly_limit_paise,omitempty"`
+	PaymentsOpen      bool        `json:"payments_open"`
+	Rate              UsageRate   `json:"rate"`
+	RunningUnits      int         `json:"running_units"`
+	SpentPaise        int64       `json:"spent_paise"`
+	Stopped           *CreditStop `json:"stopped,omitempty"`
+	TopUpMaxPaise     int64       `json:"top_up_max_paise"`
+	TopUpMinPaise     int64       `json:"top_up_min_paise"`
+}
+
+// CreditEntry defines model for CreditEntry.
+type CreditEntry struct {
+	AmountPaise int64           `json:"amount_paise"`
+	At          time.Time       `json:"at"`
+	Kind        CreditEntryKind `json:"kind"`
+	Note        *string         `json:"note,omitempty"`
+}
+
+// CreditEntryKind defines model for CreditEntryKind.
+type CreditEntryKind string
+
+// CreditStatement defines model for CreditStatement.
+type CreditStatement struct {
+	ClosingPaise int64         `json:"closing_paise"`
+	Entries      []CreditEntry `json:"entries"`
+	Month        string        `json:"month"`
+	OpeningPaise int64         `json:"opening_paise"`
+	Usage        []UsageDay    `json:"usage"`
+}
+
+// CreditStop defines model for CreditStop.
+type CreditStop struct {
+	DataKeptUntil *time.Time       `json:"data_kept_until,omitempty"`
+	Reason        CreditStopReason `json:"reason"`
+	Since         time.Time        `json:"since"`
+}
+
+// CreditStopReason defines model for CreditStopReason.
+type CreditStopReason string
+
+// DatabaseCopy defines model for DatabaseCopy.
+type DatabaseCopy struct {
+	CreatedAt       time.Time          `json:"created_at"`
+	Environment     EnvironmentName    `json:"environment"`
+	ExpiresAt       *time.Time         `json:"expires_at,omitempty"`
+	FileName        string             `json:"file_name"`
+	Id              openapi_types.UUID `json:"id"`
+	Problem         *string            `json:"problem,omitempty"`
+	RequestedByName string             `json:"requested_by_name"`
+	SizeBytes       *float64           `json:"size_bytes,omitempty"`
+	State           DatabaseCopyState  `json:"state"`
+}
+
+// DatabaseCopyDownload defines model for DatabaseCopyDownload.
+type DatabaseCopyDownload struct {
+	ExpiresAt time.Time `json:"expires_at"`
+	FileName  string    `json:"file_name"`
+	Url       string    `json:"url"`
+}
+
+// DatabaseCopyList defines model for DatabaseCopyList.
+type DatabaseCopyList struct {
+	Available bool              `json:"available"`
+	Databases []EnvironmentName `json:"databases"`
+	Items     []DatabaseCopy    `json:"items"`
+}
+
+// DatabaseCopyState defines model for DatabaseCopyState.
+type DatabaseCopyState string
 
 // DatabaseDetails defines model for DatabaseDetails.
 type DatabaseDetails struct {
@@ -846,6 +1067,12 @@ type InvitationToken struct {
 	Token string `json:"token"`
 }
 
+// Invoice defines model for Invoice.
+type Invoice struct {
+	IssuedAt time.Time `json:"issued_at"`
+	Number   string    `json:"number"`
+}
+
 // LogLine defines model for LogLine.
 type LogLine struct {
 	At   time.Time `json:"at"`
@@ -913,8 +1140,41 @@ type MetricSeriesId string
 // MetricTotalState defines model for MetricTotalState.
 type MetricTotalState string
 
+// MonthlyLimitInput defines model for MonthlyLimitInput.
+type MonthlyLimitInput struct {
+	MonthlyLimitPaise int64 `json:"monthly_limit_paise"`
+}
+
 // Name defines model for Name.
 type Name = string
+
+// Order defines model for Order.
+type Order struct {
+	BillingName    string             `json:"billing_name"`
+	CreatedAt      time.Time          `json:"created_at"`
+	EndsAt         *time.Time         `json:"ends_at,omitempty"`
+	Id             openapi_types.UUID `json:"id"`
+	Invoice        *Invoice           `json:"invoice,omitempty"`
+	OrderedByName  string             `json:"ordered_by_name"`
+	PaymentStarted bool               `json:"payment_started"`
+	PlanName       string             `json:"plan_name"`
+	Price          PlanPrice          `json:"price"`
+	RefundAt       *time.Time         `json:"refund_at,omitempty"`
+	Refunds        []Refund           `json:"refunds"`
+	StartsAt       *time.Time         `json:"starts_at,omitempty"`
+	State          OrderState         `json:"state"`
+	StopsAt        *time.Time         `json:"stops_at,omitempty"`
+}
+
+// OrderList defines model for OrderList.
+type OrderList struct {
+	ClusterFull  bool    `json:"cluster_full"`
+	Items        []Order `json:"items"`
+	PaymentsOpen bool    `json:"payments_open"`
+}
+
+// OrderState defines model for OrderState.
+type OrderState string
 
 // OutboundDomain defines model for OutboundDomain.
 type OutboundDomain struct {
@@ -942,18 +1202,61 @@ type OutboundDomainList struct {
 	Preapproved []string         `json:"preapproved"`
 }
 
+// PayOrder defines model for PayOrder.
+type PayOrder struct {
+	AcceptDelay *bool  `json:"accept_delay,omitempty"`
+	Phone       string `json:"phone"`
+}
+
+// PaymentPage defines model for PaymentPage.
+type PaymentPage struct {
+	Fields map[string]string `json:"fields"`
+	Url    string            `json:"url"`
+}
+
 // Permission defines model for Permission.
 type Permission string
 
+// Plan defines model for Plan.
+type Plan struct {
+	Name       string        `json:"name"`
+	Prices     []PlanPrice   `json:"prices"`
+	Production PlanLimits    `json:"production"`
+	Services   []ServiceName `json:"services"`
+	Staging    PlanLimits    `json:"staging"`
+}
+
+// PlanLimits defines model for PlanLimits.
+type PlanLimits struct {
+	CpuMillis           int `json:"cpu_millis"`
+	DatabaseConnections int `json:"database_connections"`
+	DatabaseMb          int `json:"database_mb"`
+	MemoryMb            int `json:"memory_mb"`
+}
+
+// PlanPrice defines model for PlanPrice.
+type PlanPrice struct {
+	DiscountPaise   int64              `json:"discount_paise"`
+	DiscountPercent int                `json:"discount_percent"`
+	Id              openapi_types.UUID `json:"id"`
+	ListPaise       int64              `json:"list_paise"`
+	TaxBasisPoints  int                `json:"tax_basis_points"`
+	TaxPaise        int64              `json:"tax_paise"`
+	TotalPaise      int64              `json:"total_paise"`
+	Years           int                `json:"years"`
+}
+
 // Project defines model for Project.
 type Project struct {
-	CreatedAt    time.Time     `json:"created_at"`
-	DisplayName  string        `json:"display_name"`
-	Environments []Environment `json:"environments"`
-	Name         string        `json:"name"`
-	Permissions  []Permission  `json:"permissions"`
-	Role         *Role         `json:"role"`
-	Suspended    *Suspension   `json:"suspended,omitempty"`
+	CreatedAt     time.Time     `json:"created_at"`
+	DataDeletedAt *time.Time    `json:"data_deleted_at,omitempty"`
+	DisplayName   string        `json:"display_name"`
+	Environments  []Environment `json:"environments"`
+	Name          string        `json:"name"`
+	Permissions   []Permission  `json:"permissions"`
+	Role          *Role         `json:"role"`
+	Stopped       *CreditStop   `json:"stopped,omitempty"`
+	Suspended     *Suspension   `json:"suspended,omitempty"`
 }
 
 // ProjectList defines model for ProjectList.
@@ -1009,6 +1312,17 @@ type RedisDetails struct {
 	MemoryLimitBytes float64 `json:"memory_limit_bytes"`
 }
 
+// Refund defines model for Refund.
+type Refund struct {
+	AmountPaise int64              `json:"amount_paise"`
+	CreatedAt   time.Time          `json:"created_at"`
+	Id          openapi_types.UUID `json:"id"`
+	State       RefundState        `json:"state"`
+}
+
+// RefundState defines model for RefundState.
+type RefundState string
+
 // RegistryCredential defines model for RegistryCredential.
 type RegistryCredential struct {
 	Configured bool          `json:"configured"`
@@ -1052,6 +1366,22 @@ type RollbackInput struct {
 	DeployId openapi_types.UUID `json:"deploy_id"`
 }
 
+// Scaling defines model for Scaling.
+type Scaling struct {
+	Chosen              bool   `json:"chosen"`
+	DatabaseConnections int    `json:"database_connections"`
+	MaxCopies           *int   `json:"max_copies"`
+	MinCopies           int    `json:"min_copies"`
+	MostCopies          int    `json:"most_copies"`
+	PaisePerHour        *int64 `json:"paise_per_hour"`
+}
+
+// ScalingInput defines model for ScalingInput.
+type ScalingInput struct {
+	MaxCopies int `json:"max_copies"`
+	MinCopies int `json:"min_copies"`
+}
+
 // Service defines model for Service.
 type Service struct {
 	Database          *DatabaseDetails `json:"database,omitempty"`
@@ -1086,6 +1416,12 @@ type Suspension struct {
 // TokenRole defines model for TokenRole.
 type TokenRole string
 
+// TopUpInput defines model for TopUpInput.
+type TopUpInput struct {
+	AmountPaise int64  `json:"amount_paise"`
+	Phone       string `json:"phone"`
+}
+
 // UpdateMember defines model for UpdateMember.
 type UpdateMember struct {
 	Role Role `json:"role"`
@@ -1094,6 +1430,21 @@ type UpdateMember struct {
 // UpdateProject defines model for UpdateProject.
 type UpdateProject struct {
 	DisplayName string `json:"display_name"`
+}
+
+// UsageDay defines model for UsageDay.
+type UsageDay struct {
+	App         string             `json:"app"`
+	Day         openapi_types.Date `json:"day"`
+	Environment EnvironmentName    `json:"environment"`
+	UnitMinutes int64              `json:"unit_minutes"`
+}
+
+// UsageRate defines model for UsageRate.
+type UsageRate struct {
+	PaisePerHour  int `json:"paise_per_hour"`
+	UnitCpuMillis int `json:"unit_cpu_millis"`
+	UnitMemoryMb  int `json:"unit_memory_mb"`
 }
 
 // User defines model for User.
@@ -1170,6 +1521,9 @@ type IdempotencyKey = string
 // InvitationIDPath defines model for InvitationIDPath.
 type InvitationIDPath = openapi_types.UUID
 
+// OrderIDPath defines model for OrderIDPath.
+type OrderIDPath = openapi_types.UUID
+
 // ProjectPath defines model for ProjectPath.
 type ProjectPath = Name
 
@@ -1236,6 +1590,11 @@ type ListProjectAuditParams struct {
 	Limit  *AuditLimit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetCreditStatementParams defines parameters for GetCreditStatement.
+type GetCreditStatementParams struct {
+	Month *string `form:"month,omitempty" json:"month,omitempty"`
+}
+
 // GetProjectMetricsParams defines parameters for GetProjectMetrics.
 type GetProjectMetricsParams struct {
 	Range *MetricRange `form:"range,omitempty" json:"range,omitempty"`
@@ -1246,6 +1605,9 @@ type GetProjectMetricsParams struct {
 type DeleteServiceDataParams struct {
 	Confirm Confirm `form:"confirm" json:"confirm"`
 }
+
+// ReceiveCashfreeWebhookJSONBody defines body for ReceiveCashfreeWebhook for application/json ContentType.
+type ReceiveCashfreeWebhookJSONBody = map[string]any
 
 // CreateCliSessionJSONRequestBody defines body for CreateCliSession for application/json ContentType.
 type CreateCliSessionJSONRequestBody = CreateCliSession
@@ -1289,14 +1651,35 @@ type SetRegistryCredentialJSONRequestBody = RegistryCredentialInput
 // TestRegistryCredentialJSONRequestBody defines body for TestRegistryCredential for application/json ContentType.
 type TestRegistryCredentialJSONRequestBody = RegistryTestInput
 
+// SetScalingJSONRequestBody defines body for SetScaling for application/json ContentType.
+type SetScalingJSONRequestBody = ScalingInput
+
+// SetMonthlyLimitJSONRequestBody defines body for SetMonthlyLimit for application/json ContentType.
+type SetMonthlyLimitJSONRequestBody = MonthlyLimitInput
+
+// CreateTopUpJSONRequestBody defines body for CreateTopUp for application/json ContentType.
+type CreateTopUpJSONRequestBody = TopUpInput
+
+// CreateDatabaseCopyJSONRequestBody defines body for CreateDatabaseCopy for application/json ContentType.
+type CreateDatabaseCopyJSONRequestBody = CreateDatabaseCopy
+
 // CreateInvitationJSONRequestBody defines body for CreateInvitation for application/json ContentType.
 type CreateInvitationJSONRequestBody = CreateInvitation
 
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = UpdateMember
 
+// CreateOrderJSONRequestBody defines body for CreateOrder for application/json ContentType.
+type CreateOrderJSONRequestBody = CreateOrder
+
+// PayOrderJSONRequestBody defines body for PayOrder for application/json ContentType.
+type PayOrderJSONRequestBody = PayOrder
+
 // CreateTokenJSONRequestBody defines body for CreateToken for application/json ContentType.
 type CreateTokenJSONRequestBody = CreateProjectToken
+
+// ReceiveCashfreeWebhookJSONRequestBody defines body for ReceiveCashfreeWebhook for application/json ContentType.
+type ReceiveCashfreeWebhookJSONRequestBody = ReceiveCashfreeWebhookJSONBody
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -1410,6 +1793,9 @@ type ClientInterface interface {
 
 	// GetMe performs a GET /v1/me (the `GetMe` operationId) request.
 	GetMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetPlan performs a GET /v1/plan (the `GetPlan` operationId) request.
+	GetPlan(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListProjects performs a GET /v1/projects (the `ListProjects` operationId) request.
 	ListProjects(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1556,8 +1942,55 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	TestRegistryCredential(ctx context.Context, project ProjectPath, app AppPath, body TestRegistryCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetScaling performs a GET /v1/projects/{project}/apps/{app}/scaling (the `GetScaling` operationId) request.
+	GetScaling(ctx context.Context, project ProjectPath, app AppPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetScalingWithBody performs a PUT /v1/projects/{project}/apps/{app}/scaling (the `SetScaling` operationId) request,
+	// with any type of body and a specified content type.
+	SetScalingWithBody(ctx context.Context, project ProjectPath, app AppPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetScaling performs a PUT /v1/projects/{project}/apps/{app}/scaling (the `SetScaling` operationId) request.
+	// Takes a body of the `application/json` content type.
+	SetScaling(ctx context.Context, project ProjectPath, app AppPath, body SetScalingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListProjectAudit performs a GET /v1/projects/{project}/audit (the `ListProjectAudit` operationId) request.
 	ListProjectAudit(ctx context.Context, project ProjectPath, params *ListProjectAuditParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetCredit performs a GET /v1/projects/{project}/credit (the `GetCredit` operationId) request.
+	GetCredit(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetMonthlyLimitWithBody performs a PUT /v1/projects/{project}/credit/limit (the `SetMonthlyLimit` operationId) request,
+	// with any type of body and a specified content type.
+	SetMonthlyLimitWithBody(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetMonthlyLimit performs a PUT /v1/projects/{project}/credit/limit (the `SetMonthlyLimit` operationId) request.
+	// Takes a body of the `application/json` content type.
+	SetMonthlyLimit(ctx context.Context, project ProjectPath, body SetMonthlyLimitJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetCreditStatement performs a GET /v1/projects/{project}/credit/statement (the `GetCreditStatement` operationId) request.
+	GetCreditStatement(ctx context.Context, project ProjectPath, params *GetCreditStatementParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateTopUpWithBody performs a POST /v1/projects/{project}/credit/top-ups (the `CreateTopUp` operationId) request,
+	// with any type of body and a specified content type.
+	CreateTopUpWithBody(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateTopUp performs a POST /v1/projects/{project}/credit/top-ups (the `CreateTopUp` operationId) request.
+	// Takes a body of the `application/json` content type.
+	CreateTopUp(ctx context.Context, project ProjectPath, body CreateTopUpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListDatabaseCopies performs a GET /v1/projects/{project}/database-copies (the `ListDatabaseCopies` operationId) request.
+	ListDatabaseCopies(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateDatabaseCopyWithBody performs a POST /v1/projects/{project}/database-copies (the `CreateDatabaseCopy` operationId) request,
+	// with any type of body and a specified content type.
+	CreateDatabaseCopyWithBody(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateDatabaseCopy performs a POST /v1/projects/{project}/database-copies (the `CreateDatabaseCopy` operationId) request.
+	// Takes a body of the `application/json` content type.
+	CreateDatabaseCopy(ctx context.Context, project ProjectPath, body CreateDatabaseCopyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DownloadDatabaseCopy performs a POST /v1/projects/{project}/database-copies/{copy_id}/download (the `DownloadDatabaseCopy` operationId) request.
+	DownloadDatabaseCopy(ctx context.Context, project ProjectPath, copyId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListEnvironments performs a GET /v1/projects/{project}/environments (the `ListEnvironments` operationId) request.
 	ListEnvironments(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1617,6 +2050,28 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	UpdateMember(ctx context.Context, project ProjectPath, userId UserIDPath, body UpdateMemberJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListOrders performs a GET /v1/projects/{project}/orders (the `ListOrders` operationId) request.
+	ListOrders(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateOrderWithBody performs a POST /v1/projects/{project}/orders (the `CreateOrder` operationId) request,
+	// with any type of body and a specified content type.
+	CreateOrderWithBody(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateOrder performs a POST /v1/projects/{project}/orders (the `CreateOrder` operationId) request.
+	// Takes a body of the `application/json` content type.
+	CreateOrder(ctx context.Context, project ProjectPath, body CreateOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CancelOrder performs a POST /v1/projects/{project}/orders/{order_id}/cancel (the `CancelOrder` operationId) request.
+	CancelOrder(ctx context.Context, project ProjectPath, orderId OrderIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PayOrderWithBody performs a POST /v1/projects/{project}/orders/{order_id}/pay (the `PayOrder` operationId) request,
+	// with any type of body and a specified content type.
+	PayOrderWithBody(ctx context.Context, project ProjectPath, orderId OrderIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PayOrder performs a POST /v1/projects/{project}/orders/{order_id}/pay (the `PayOrder` operationId) request.
+	// Takes a body of the `application/json` content type.
+	PayOrder(ctx context.Context, project ProjectPath, orderId OrderIDPath, body PayOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListTokens performs a GET /v1/projects/{project}/tokens (the `ListTokens` operationId) request.
 	ListTokens(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1630,6 +2085,14 @@ type ClientInterface interface {
 
 	// RevokeToken performs a DELETE /v1/projects/{project}/tokens/{token_id} (the `RevokeToken` operationId) request.
 	RevokeToken(ctx context.Context, project ProjectPath, tokenId TokenIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReceiveCashfreeWebhookWithBody performs a POST /v1/webhooks/cashfree (the `ReceiveCashfreeWebhook` operationId) request,
+	// with any type of body and a specified content type.
+	ReceiveCashfreeWebhookWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReceiveCashfreeWebhook performs a POST /v1/webhooks/cashfree (the `ReceiveCashfreeWebhook` operationId) request.
+	// Takes a body of the `application/json` content type.
+	ReceiveCashfreeWebhook(ctx context.Context, body ReceiveCashfreeWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 // GetCliSignIn performs a GET /v1/auth/cli (the `GetCliSignIn` operationId) request.
@@ -1771,6 +2234,19 @@ func (c *Client) PreviewInvitation(ctx context.Context, body PreviewInvitationJS
 // GetMe performs a GET /v1/me (the `GetMe` operationId) request.
 func (c *Client) GetMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetMeRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetPlan performs a GET /v1/plan (the `GetPlan` operationId) request.
+func (c *Client) GetPlan(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPlanRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -2336,9 +2812,186 @@ func (c *Client) TestRegistryCredential(ctx context.Context, project ProjectPath
 	return c.Client.Do(req)
 }
 
+// GetScaling performs a GET /v1/projects/{project}/apps/{app}/scaling (the `GetScaling` operationId) request.
+func (c *Client) GetScaling(ctx context.Context, project ProjectPath, app AppPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetScalingRequest(c.Server, project, app)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetScalingWithBody performs a PUT /v1/projects/{project}/apps/{app}/scaling (the `SetScaling` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) SetScalingWithBody(ctx context.Context, project ProjectPath, app AppPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetScalingRequestWithBody(c.Server, project, app, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetScaling performs a PUT /v1/projects/{project}/apps/{app}/scaling (the `SetScaling` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) SetScaling(ctx context.Context, project ProjectPath, app AppPath, body SetScalingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetScalingRequest(c.Server, project, app, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListProjectAudit performs a GET /v1/projects/{project}/audit (the `ListProjectAudit` operationId) request.
 func (c *Client) ListProjectAudit(ctx context.Context, project ProjectPath, params *ListProjectAuditParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListProjectAuditRequest(c.Server, project, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetCredit performs a GET /v1/projects/{project}/credit (the `GetCredit` operationId) request.
+func (c *Client) GetCredit(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetCreditRequest(c.Server, project)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetMonthlyLimitWithBody performs a PUT /v1/projects/{project}/credit/limit (the `SetMonthlyLimit` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) SetMonthlyLimitWithBody(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMonthlyLimitRequestWithBody(c.Server, project, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetMonthlyLimit performs a PUT /v1/projects/{project}/credit/limit (the `SetMonthlyLimit` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) SetMonthlyLimit(ctx context.Context, project ProjectPath, body SetMonthlyLimitJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMonthlyLimitRequest(c.Server, project, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetCreditStatement performs a GET /v1/projects/{project}/credit/statement (the `GetCreditStatement` operationId) request.
+func (c *Client) GetCreditStatement(ctx context.Context, project ProjectPath, params *GetCreditStatementParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetCreditStatementRequest(c.Server, project, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateTopUpWithBody performs a POST /v1/projects/{project}/credit/top-ups (the `CreateTopUp` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) CreateTopUpWithBody(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateTopUpRequestWithBody(c.Server, project, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateTopUp performs a POST /v1/projects/{project}/credit/top-ups (the `CreateTopUp` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) CreateTopUp(ctx context.Context, project ProjectPath, body CreateTopUpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateTopUpRequest(c.Server, project, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListDatabaseCopies performs a GET /v1/projects/{project}/database-copies (the `ListDatabaseCopies` operationId) request.
+func (c *Client) ListDatabaseCopies(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListDatabaseCopiesRequest(c.Server, project)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateDatabaseCopyWithBody performs a POST /v1/projects/{project}/database-copies (the `CreateDatabaseCopy` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) CreateDatabaseCopyWithBody(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateDatabaseCopyRequestWithBody(c.Server, project, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateDatabaseCopy performs a POST /v1/projects/{project}/database-copies (the `CreateDatabaseCopy` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) CreateDatabaseCopy(ctx context.Context, project ProjectPath, body CreateDatabaseCopyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateDatabaseCopyRequest(c.Server, project, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DownloadDatabaseCopy performs a POST /v1/projects/{project}/database-copies/{copy_id}/download (the `DownloadDatabaseCopy` operationId) request.
+func (c *Client) DownloadDatabaseCopy(ctx context.Context, project ProjectPath, copyId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDownloadDatabaseCopyRequest(c.Server, project, copyId)
 	if err != nil {
 		return nil, err
 	}
@@ -2587,6 +3240,88 @@ func (c *Client) UpdateMember(ctx context.Context, project ProjectPath, userId U
 	return c.Client.Do(req)
 }
 
+// ListOrders performs a GET /v1/projects/{project}/orders (the `ListOrders` operationId) request.
+func (c *Client) ListOrders(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListOrdersRequest(c.Server, project)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateOrderWithBody performs a POST /v1/projects/{project}/orders (the `CreateOrder` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) CreateOrderWithBody(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateOrderRequestWithBody(c.Server, project, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateOrder performs a POST /v1/projects/{project}/orders (the `CreateOrder` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) CreateOrder(ctx context.Context, project ProjectPath, body CreateOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateOrderRequest(c.Server, project, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CancelOrder performs a POST /v1/projects/{project}/orders/{order_id}/cancel (the `CancelOrder` operationId) request.
+func (c *Client) CancelOrder(ctx context.Context, project ProjectPath, orderId OrderIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCancelOrderRequest(c.Server, project, orderId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PayOrderWithBody performs a POST /v1/projects/{project}/orders/{order_id}/pay (the `PayOrder` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) PayOrderWithBody(ctx context.Context, project ProjectPath, orderId OrderIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPayOrderRequestWithBody(c.Server, project, orderId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PayOrder performs a POST /v1/projects/{project}/orders/{order_id}/pay (the `PayOrder` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) PayOrder(ctx context.Context, project ProjectPath, orderId OrderIDPath, body PayOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPayOrderRequest(c.Server, project, orderId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListTokens performs a GET /v1/projects/{project}/tokens (the `ListTokens` operationId) request.
 func (c *Client) ListTokens(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListTokensRequest(c.Server, project)
@@ -2631,6 +3366,34 @@ func (c *Client) CreateToken(ctx context.Context, project ProjectPath, body Crea
 // RevokeToken performs a DELETE /v1/projects/{project}/tokens/{token_id} (the `RevokeToken` operationId) request.
 func (c *Client) RevokeToken(ctx context.Context, project ProjectPath, tokenId TokenIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRevokeTokenRequest(c.Server, project, tokenId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReceiveCashfreeWebhookWithBody performs a POST /v1/webhooks/cashfree (the `ReceiveCashfreeWebhook` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) ReceiveCashfreeWebhookWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReceiveCashfreeWebhookRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReceiveCashfreeWebhook performs a POST /v1/webhooks/cashfree (the `ReceiveCashfreeWebhook` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) ReceiveCashfreeWebhook(ctx context.Context, body ReceiveCashfreeWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReceiveCashfreeWebhookRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2879,6 +3642,33 @@ func NewGetMeRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := "/v1/me"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetPlanRequest constructs an http.Request for the GetPlan method
+func NewGetPlanRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/plan"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -4590,6 +5380,101 @@ func NewTestRegistryCredentialRequestWithBody(server string, project ProjectPath
 	return req, nil
 }
 
+// NewGetScalingRequest constructs an http.Request for the GetScaling method
+func NewGetScalingRequest(server string, project ProjectPath, app AppPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "app", app, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/apps/" + pathParam1 + "/scaling"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetScalingRequest calls the generic SetScaling builder with application/json body
+func NewSetScalingRequest(server string, project ProjectPath, app AppPath, body SetScalingJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetScalingRequestWithBody(server, project, app, "application/json", bodyReader)
+}
+
+// NewSetScalingRequestWithBody constructs an http.Request for the SetScaling method, with any body, and a specified content type
+func NewSetScalingRequestWithBody(server string, project ProjectPath, app AppPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "app", app, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/apps/" + pathParam1 + "/scaling"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListProjectAuditRequest constructs an http.Request for the ListProjectAudit method
 func NewListProjectAuditRequest(server string, project ProjectPath, params *ListProjectAuditParams) (*http.Request, error) {
 	var err error
@@ -4668,6 +5553,317 @@ func NewListProjectAuditRequest(server string, project ProjectPath, params *List
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetCreditRequest constructs an http.Request for the GetCredit method
+func NewGetCreditRequest(server string, project ProjectPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/credit"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetMonthlyLimitRequest calls the generic SetMonthlyLimit builder with application/json body
+func NewSetMonthlyLimitRequest(server string, project ProjectPath, body SetMonthlyLimitJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetMonthlyLimitRequestWithBody(server, project, "application/json", bodyReader)
+}
+
+// NewSetMonthlyLimitRequestWithBody constructs an http.Request for the SetMonthlyLimit method, with any body, and a specified content type
+func NewSetMonthlyLimitRequestWithBody(server string, project ProjectPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/credit/limit"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetCreditStatementRequest constructs an http.Request for the GetCreditStatement method
+func NewGetCreditStatementRequest(server string, project ProjectPath, params *GetCreditStatementParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/credit/statement"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Month != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "month", *params.Month, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateTopUpRequest calls the generic CreateTopUp builder with application/json body
+func NewCreateTopUpRequest(server string, project ProjectPath, body CreateTopUpJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateTopUpRequestWithBody(server, project, "application/json", bodyReader)
+}
+
+// NewCreateTopUpRequestWithBody constructs an http.Request for the CreateTopUp method, with any body, and a specified content type
+func NewCreateTopUpRequestWithBody(server string, project ProjectPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/credit/top-ups"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListDatabaseCopiesRequest constructs an http.Request for the ListDatabaseCopies method
+func NewListDatabaseCopiesRequest(server string, project ProjectPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/database-copies"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateDatabaseCopyRequest calls the generic CreateDatabaseCopy builder with application/json body
+func NewCreateDatabaseCopyRequest(server string, project ProjectPath, body CreateDatabaseCopyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateDatabaseCopyRequestWithBody(server, project, "application/json", bodyReader)
+}
+
+// NewCreateDatabaseCopyRequestWithBody constructs an http.Request for the CreateDatabaseCopy method, with any body, and a specified content type
+func NewCreateDatabaseCopyRequestWithBody(server string, project ProjectPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/database-copies"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDownloadDatabaseCopyRequest constructs an http.Request for the DownloadDatabaseCopy method
+func NewDownloadDatabaseCopyRequest(server string, project ProjectPath, copyId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "copy_id", copyId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/database-copies/" + pathParam1 + "/download"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -5412,6 +6608,182 @@ func NewUpdateMemberRequestWithBody(server string, project ProjectPath, userId U
 	return req, nil
 }
 
+// NewListOrdersRequest constructs an http.Request for the ListOrders method
+func NewListOrdersRequest(server string, project ProjectPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/orders"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateOrderRequest calls the generic CreateOrder builder with application/json body
+func NewCreateOrderRequest(server string, project ProjectPath, body CreateOrderJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateOrderRequestWithBody(server, project, "application/json", bodyReader)
+}
+
+// NewCreateOrderRequestWithBody constructs an http.Request for the CreateOrder method, with any body, and a specified content type
+func NewCreateOrderRequestWithBody(server string, project ProjectPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/orders"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewCancelOrderRequest constructs an http.Request for the CancelOrder method
+func NewCancelOrderRequest(server string, project ProjectPath, orderId OrderIDPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "order_id", orderId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/orders/" + pathParam1 + "/cancel"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPayOrderRequest calls the generic PayOrder builder with application/json body
+func NewPayOrderRequest(server string, project ProjectPath, orderId OrderIDPath, body PayOrderJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPayOrderRequestWithBody(server, project, orderId, "application/json", bodyReader)
+}
+
+// NewPayOrderRequestWithBody constructs an http.Request for the PayOrder method, with any body, and a specified content type
+func NewPayOrderRequestWithBody(server string, project ProjectPath, orderId OrderIDPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "order_id", orderId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/orders/" + pathParam1 + "/pay"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListTokensRequest constructs an http.Request for the ListTokens method
 func NewListTokensRequest(server string, project ProjectPath) (*http.Request, error) {
 	var err error
@@ -5534,6 +6906,46 @@ func NewRevokeTokenRequest(server string, project ProjectPath, tokenId TokenIDPa
 	return req, nil
 }
 
+// NewReceiveCashfreeWebhookRequest calls the generic ReceiveCashfreeWebhook builder with application/json body
+func NewReceiveCashfreeWebhookRequest(server string, body ReceiveCashfreeWebhookJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReceiveCashfreeWebhookRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewReceiveCashfreeWebhookRequestWithBody constructs an http.Request for the ReceiveCashfreeWebhook method, with any body, and a specified content type
+func NewReceiveCashfreeWebhookRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/webhooks/cashfree"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, r := range c.RequestEditors {
 		if err := r(ctx, req); err != nil {
@@ -5632,6 +7044,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetMeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMeResponse, error)
+
+	// GetPlanWithResponse performs a GET /v1/plan (the `GetPlan` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetPlanWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetPlanResponse, error)
 
 	// ListProjectsWithResponse performs a GET /v1/projects (the `ListProjects` operationId) request.
 	//
@@ -5838,10 +7255,75 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	TestRegistryCredentialWithResponse(ctx context.Context, project ProjectPath, app AppPath, body TestRegistryCredentialJSONRequestBody, reqEditors ...RequestEditorFn) (*TestRegistryCredentialResponse, error)
 
+	// GetScalingWithResponse performs a GET /v1/projects/{project}/apps/{app}/scaling (the `GetScaling` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetScalingWithResponse(ctx context.Context, project ProjectPath, app AppPath, reqEditors ...RequestEditorFn) (*GetScalingResponse, error)
+
+	// SetScalingWithBodyWithResponse performs a PUT /v1/projects/{project}/apps/{app}/scaling (the `SetScaling` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SetScalingWithBodyWithResponse(ctx context.Context, project ProjectPath, app AppPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetScalingResponse, error)
+
+	// SetScalingWithResponse performs a PUT /v1/projects/{project}/apps/{app}/scaling (the `SetScaling` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	SetScalingWithResponse(ctx context.Context, project ProjectPath, app AppPath, body SetScalingJSONRequestBody, reqEditors ...RequestEditorFn) (*SetScalingResponse, error)
+
 	// ListProjectAuditWithResponse performs a GET /v1/projects/{project}/audit (the `ListProjectAudit` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ListProjectAuditWithResponse(ctx context.Context, project ProjectPath, params *ListProjectAuditParams, reqEditors ...RequestEditorFn) (*ListProjectAuditResponse, error)
+
+	// GetCreditWithResponse performs a GET /v1/projects/{project}/credit (the `GetCredit` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetCreditWithResponse(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*GetCreditResponse, error)
+
+	// SetMonthlyLimitWithBodyWithResponse performs a PUT /v1/projects/{project}/credit/limit (the `SetMonthlyLimit` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SetMonthlyLimitWithBodyWithResponse(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMonthlyLimitResponse, error)
+
+	// SetMonthlyLimitWithResponse performs a PUT /v1/projects/{project}/credit/limit (the `SetMonthlyLimit` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	SetMonthlyLimitWithResponse(ctx context.Context, project ProjectPath, body SetMonthlyLimitJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMonthlyLimitResponse, error)
+
+	// GetCreditStatementWithResponse performs a GET /v1/projects/{project}/credit/statement (the `GetCreditStatement` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetCreditStatementWithResponse(ctx context.Context, project ProjectPath, params *GetCreditStatementParams, reqEditors ...RequestEditorFn) (*GetCreditStatementResponse, error)
+
+	// CreateTopUpWithBodyWithResponse performs a POST /v1/projects/{project}/credit/top-ups (the `CreateTopUp` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreateTopUpWithBodyWithResponse(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateTopUpResponse, error)
+
+	// CreateTopUpWithResponse performs a POST /v1/projects/{project}/credit/top-ups (the `CreateTopUp` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	CreateTopUpWithResponse(ctx context.Context, project ProjectPath, body CreateTopUpJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateTopUpResponse, error)
+
+	// ListDatabaseCopiesWithResponse performs a GET /v1/projects/{project}/database-copies (the `ListDatabaseCopies` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListDatabaseCopiesWithResponse(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*ListDatabaseCopiesResponse, error)
+
+	// CreateDatabaseCopyWithBodyWithResponse performs a POST /v1/projects/{project}/database-copies (the `CreateDatabaseCopy` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreateDatabaseCopyWithBodyWithResponse(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateDatabaseCopyResponse, error)
+
+	// CreateDatabaseCopyWithResponse performs a POST /v1/projects/{project}/database-copies (the `CreateDatabaseCopy` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	CreateDatabaseCopyWithResponse(ctx context.Context, project ProjectPath, body CreateDatabaseCopyJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateDatabaseCopyResponse, error)
+
+	// DownloadDatabaseCopyWithResponse performs a POST /v1/projects/{project}/database-copies/{copy_id}/download (the `DownloadDatabaseCopy` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DownloadDatabaseCopyWithResponse(ctx context.Context, project ProjectPath, copyId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DownloadDatabaseCopyResponse, error)
 
 	// ListEnvironmentsWithResponse performs a GET /v1/projects/{project}/environments (the `ListEnvironments` operationId) request.
 	//
@@ -5933,6 +7415,36 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	UpdateMemberWithResponse(ctx context.Context, project ProjectPath, userId UserIDPath, body UpdateMemberJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMemberResponse, error)
 
+	// ListOrdersWithResponse performs a GET /v1/projects/{project}/orders (the `ListOrders` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListOrdersWithResponse(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*ListOrdersResponse, error)
+
+	// CreateOrderWithBodyWithResponse performs a POST /v1/projects/{project}/orders (the `CreateOrder` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreateOrderWithBodyWithResponse(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOrderResponse, error)
+
+	// CreateOrderWithResponse performs a POST /v1/projects/{project}/orders (the `CreateOrder` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	CreateOrderWithResponse(ctx context.Context, project ProjectPath, body CreateOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOrderResponse, error)
+
+	// CancelOrderWithResponse performs a POST /v1/projects/{project}/orders/{order_id}/cancel (the `CancelOrder` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CancelOrderWithResponse(ctx context.Context, project ProjectPath, orderId OrderIDPath, reqEditors ...RequestEditorFn) (*CancelOrderResponse, error)
+
+	// PayOrderWithBodyWithResponse performs a POST /v1/projects/{project}/orders/{order_id}/pay (the `PayOrder` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PayOrderWithBodyWithResponse(ctx context.Context, project ProjectPath, orderId OrderIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PayOrderResponse, error)
+
+	// PayOrderWithResponse performs a POST /v1/projects/{project}/orders/{order_id}/pay (the `PayOrder` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	PayOrderWithResponse(ctx context.Context, project ProjectPath, orderId OrderIDPath, body PayOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*PayOrderResponse, error)
+
 	// ListTokensWithResponse performs a GET /v1/projects/{project}/tokens (the `ListTokens` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -5952,6 +7464,16 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	RevokeTokenWithResponse(ctx context.Context, project ProjectPath, tokenId TokenIDPath, reqEditors ...RequestEditorFn) (*RevokeTokenResponse, error)
+
+	// ReceiveCashfreeWebhookWithBodyWithResponse performs a POST /v1/webhooks/cashfree (the `ReceiveCashfreeWebhook` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ReceiveCashfreeWebhookWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReceiveCashfreeWebhookResponse, error)
+
+	// ReceiveCashfreeWebhookWithResponse performs a POST /v1/webhooks/cashfree (the `ReceiveCashfreeWebhook` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	ReceiveCashfreeWebhookWithResponse(ctx context.Context, body ReceiveCashfreeWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*ReceiveCashfreeWebhookResponse, error)
 }
 
 type GetCliSignInResponse struct {
@@ -6332,6 +7854,54 @@ func (r GetMeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetMeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetPlanResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Plan
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetPlanResponse) GetJSON200() *Plan {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetPlanResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetPlanResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPlanResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPlanResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetPlanResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -7757,6 +9327,102 @@ func (r TestRegistryCredentialResponse) ContentType() string {
 	return ""
 }
 
+type GetScalingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Scaling
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetScalingResponse) GetJSON200() *Scaling {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetScalingResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetScalingResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetScalingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetScalingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetScalingResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetScalingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Scaling
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetScalingResponse) GetJSON200() *Scaling {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r SetScalingResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r SetScalingResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetScalingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetScalingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetScalingResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListProjectAuditResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -7799,6 +9465,342 @@ func (r ListProjectAuditResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListProjectAuditResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetCreditResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Credit
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetCreditResponse) GetJSON200() *Credit {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetCreditResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetCreditResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetCreditResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetCreditResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetCreditResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetMonthlyLimitResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Credit
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetMonthlyLimitResponse) GetJSON200() *Credit {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r SetMonthlyLimitResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r SetMonthlyLimitResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetMonthlyLimitResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetMonthlyLimitResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetMonthlyLimitResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetCreditStatementResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CreditStatement
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetCreditStatementResponse) GetJSON200() *CreditStatement {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetCreditStatementResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetCreditStatementResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetCreditStatementResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetCreditStatementResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetCreditStatementResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateTopUpResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PaymentPage
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CreateTopUpResponse) GetJSON200() *PaymentPage {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r CreateTopUpResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateTopUpResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateTopUpResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateTopUpResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateTopUpResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListDatabaseCopiesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DatabaseCopyList
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListDatabaseCopiesResponse) GetJSON200() *DatabaseCopyList {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListDatabaseCopiesResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListDatabaseCopiesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListDatabaseCopiesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListDatabaseCopiesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListDatabaseCopiesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateDatabaseCopyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *DatabaseCopy
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r CreateDatabaseCopyResponse) GetJSON202() *DatabaseCopy {
+	return r.JSON202
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r CreateDatabaseCopyResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateDatabaseCopyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateDatabaseCopyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateDatabaseCopyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateDatabaseCopyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DownloadDatabaseCopyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DatabaseCopyDownload
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DownloadDatabaseCopyResponse) GetJSON200() *DatabaseCopyDownload {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DownloadDatabaseCopyResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DownloadDatabaseCopyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DownloadDatabaseCopyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DownloadDatabaseCopyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DownloadDatabaseCopyResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -8552,6 +10554,198 @@ func (r UpdateMemberResponse) ContentType() string {
 	return ""
 }
 
+type ListOrdersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OrderList
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListOrdersResponse) GetJSON200() *OrderList {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListOrdersResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListOrdersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListOrdersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListOrdersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListOrdersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateOrderResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *Order
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateOrderResponse) GetJSON201() *Order {
+	return r.JSON201
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r CreateOrderResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateOrderResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateOrderResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateOrderResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateOrderResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CancelOrderResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Order
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CancelOrderResponse) GetJSON200() *Order {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r CancelOrderResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CancelOrderResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CancelOrderResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CancelOrderResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CancelOrderResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PayOrderResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PaymentPage
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PayOrderResponse) GetJSON200() *PaymentPage {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r PayOrderResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r PayOrderResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PayOrderResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PayOrderResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PayOrderResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListTokensResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -8689,6 +10883,47 @@ func (r RevokeTokenResponse) ContentType() string {
 	return ""
 }
 
+type ReceiveCashfreeWebhookResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ReceiveCashfreeWebhookResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ReceiveCashfreeWebhookResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReceiveCashfreeWebhookResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReceiveCashfreeWebhookResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReceiveCashfreeWebhookResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetCliSignInWithResponse performs a GET /v1/auth/cli (the `GetCliSignIn` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -8808,6 +11043,17 @@ func (c *ClientWithResponses) GetMeWithResponse(ctx context.Context, reqEditors 
 		return nil, err
 	}
 	return ParseGetMeResponse(rsp)
+}
+
+// GetPlanWithResponse performs a GET /v1/plan (the `GetPlan` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetPlanWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetPlanResponse, error) {
+	rsp, err := c.GetPlan(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPlanResponse(rsp)
 }
 
 // ListProjectsWithResponse performs a GET /v1/projects (the `ListProjects` operationId) request.
@@ -9261,6 +11507,39 @@ func (c *ClientWithResponses) TestRegistryCredentialWithResponse(ctx context.Con
 	return ParseTestRegistryCredentialResponse(rsp)
 }
 
+// GetScalingWithResponse performs a GET /v1/projects/{project}/apps/{app}/scaling (the `GetScaling` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetScalingWithResponse(ctx context.Context, project ProjectPath, app AppPath, reqEditors ...RequestEditorFn) (*GetScalingResponse, error) {
+	rsp, err := c.GetScaling(ctx, project, app, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetScalingResponse(rsp)
+}
+
+// SetScalingWithBodyWithResponse performs a PUT /v1/projects/{project}/apps/{app}/scaling (the `SetScaling` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SetScalingWithBodyWithResponse(ctx context.Context, project ProjectPath, app AppPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetScalingResponse, error) {
+	rsp, err := c.SetScalingWithBody(ctx, project, app, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetScalingResponse(rsp)
+}
+
+// SetScalingWithResponse performs a PUT /v1/projects/{project}/apps/{app}/scaling (the `SetScaling` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SetScalingWithResponse(ctx context.Context, project ProjectPath, app AppPath, body SetScalingJSONRequestBody, reqEditors ...RequestEditorFn) (*SetScalingResponse, error) {
+	rsp, err := c.SetScaling(ctx, project, app, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetScalingResponse(rsp)
+}
+
 // ListProjectAuditWithResponse performs a GET /v1/projects/{project}/audit (the `ListProjectAudit` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -9270,6 +11549,116 @@ func (c *ClientWithResponses) ListProjectAuditWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseListProjectAuditResponse(rsp)
+}
+
+// GetCreditWithResponse performs a GET /v1/projects/{project}/credit (the `GetCredit` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetCreditWithResponse(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*GetCreditResponse, error) {
+	rsp, err := c.GetCredit(ctx, project, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetCreditResponse(rsp)
+}
+
+// SetMonthlyLimitWithBodyWithResponse performs a PUT /v1/projects/{project}/credit/limit (the `SetMonthlyLimit` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SetMonthlyLimitWithBodyWithResponse(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMonthlyLimitResponse, error) {
+	rsp, err := c.SetMonthlyLimitWithBody(ctx, project, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMonthlyLimitResponse(rsp)
+}
+
+// SetMonthlyLimitWithResponse performs a PUT /v1/projects/{project}/credit/limit (the `SetMonthlyLimit` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SetMonthlyLimitWithResponse(ctx context.Context, project ProjectPath, body SetMonthlyLimitJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMonthlyLimitResponse, error) {
+	rsp, err := c.SetMonthlyLimit(ctx, project, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMonthlyLimitResponse(rsp)
+}
+
+// GetCreditStatementWithResponse performs a GET /v1/projects/{project}/credit/statement (the `GetCreditStatement` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetCreditStatementWithResponse(ctx context.Context, project ProjectPath, params *GetCreditStatementParams, reqEditors ...RequestEditorFn) (*GetCreditStatementResponse, error) {
+	rsp, err := c.GetCreditStatement(ctx, project, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetCreditStatementResponse(rsp)
+}
+
+// CreateTopUpWithBodyWithResponse performs a POST /v1/projects/{project}/credit/top-ups (the `CreateTopUp` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateTopUpWithBodyWithResponse(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateTopUpResponse, error) {
+	rsp, err := c.CreateTopUpWithBody(ctx, project, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateTopUpResponse(rsp)
+}
+
+// CreateTopUpWithResponse performs a POST /v1/projects/{project}/credit/top-ups (the `CreateTopUp` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateTopUpWithResponse(ctx context.Context, project ProjectPath, body CreateTopUpJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateTopUpResponse, error) {
+	rsp, err := c.CreateTopUp(ctx, project, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateTopUpResponse(rsp)
+}
+
+// ListDatabaseCopiesWithResponse performs a GET /v1/projects/{project}/database-copies (the `ListDatabaseCopies` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListDatabaseCopiesWithResponse(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*ListDatabaseCopiesResponse, error) {
+	rsp, err := c.ListDatabaseCopies(ctx, project, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListDatabaseCopiesResponse(rsp)
+}
+
+// CreateDatabaseCopyWithBodyWithResponse performs a POST /v1/projects/{project}/database-copies (the `CreateDatabaseCopy` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateDatabaseCopyWithBodyWithResponse(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateDatabaseCopyResponse, error) {
+	rsp, err := c.CreateDatabaseCopyWithBody(ctx, project, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateDatabaseCopyResponse(rsp)
+}
+
+// CreateDatabaseCopyWithResponse performs a POST /v1/projects/{project}/database-copies (the `CreateDatabaseCopy` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateDatabaseCopyWithResponse(ctx context.Context, project ProjectPath, body CreateDatabaseCopyJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateDatabaseCopyResponse, error) {
+	rsp, err := c.CreateDatabaseCopy(ctx, project, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateDatabaseCopyResponse(rsp)
+}
+
+// DownloadDatabaseCopyWithResponse performs a POST /v1/projects/{project}/database-copies/{copy_id}/download (the `DownloadDatabaseCopy` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DownloadDatabaseCopyWithResponse(ctx context.Context, project ProjectPath, copyId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DownloadDatabaseCopyResponse, error) {
+	rsp, err := c.DownloadDatabaseCopy(ctx, project, copyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDownloadDatabaseCopyResponse(rsp)
 }
 
 // ListEnvironmentsWithResponse performs a GET /v1/projects/{project}/environments (the `ListEnvironments` operationId) request.
@@ -9470,6 +11859,72 @@ func (c *ClientWithResponses) UpdateMemberWithResponse(ctx context.Context, proj
 	return ParseUpdateMemberResponse(rsp)
 }
 
+// ListOrdersWithResponse performs a GET /v1/projects/{project}/orders (the `ListOrders` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListOrdersWithResponse(ctx context.Context, project ProjectPath, reqEditors ...RequestEditorFn) (*ListOrdersResponse, error) {
+	rsp, err := c.ListOrders(ctx, project, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListOrdersResponse(rsp)
+}
+
+// CreateOrderWithBodyWithResponse performs a POST /v1/projects/{project}/orders (the `CreateOrder` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateOrderWithBodyWithResponse(ctx context.Context, project ProjectPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOrderResponse, error) {
+	rsp, err := c.CreateOrderWithBody(ctx, project, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateOrderResponse(rsp)
+}
+
+// CreateOrderWithResponse performs a POST /v1/projects/{project}/orders (the `CreateOrder` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateOrderWithResponse(ctx context.Context, project ProjectPath, body CreateOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOrderResponse, error) {
+	rsp, err := c.CreateOrder(ctx, project, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateOrderResponse(rsp)
+}
+
+// CancelOrderWithResponse performs a POST /v1/projects/{project}/orders/{order_id}/cancel (the `CancelOrder` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CancelOrderWithResponse(ctx context.Context, project ProjectPath, orderId OrderIDPath, reqEditors ...RequestEditorFn) (*CancelOrderResponse, error) {
+	rsp, err := c.CancelOrder(ctx, project, orderId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCancelOrderResponse(rsp)
+}
+
+// PayOrderWithBodyWithResponse performs a POST /v1/projects/{project}/orders/{order_id}/pay (the `PayOrder` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PayOrderWithBodyWithResponse(ctx context.Context, project ProjectPath, orderId OrderIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PayOrderResponse, error) {
+	rsp, err := c.PayOrderWithBody(ctx, project, orderId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePayOrderResponse(rsp)
+}
+
+// PayOrderWithResponse performs a POST /v1/projects/{project}/orders/{order_id}/pay (the `PayOrder` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PayOrderWithResponse(ctx context.Context, project ProjectPath, orderId OrderIDPath, body PayOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*PayOrderResponse, error) {
+	rsp, err := c.PayOrder(ctx, project, orderId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePayOrderResponse(rsp)
+}
+
 // ListTokensWithResponse performs a GET /v1/projects/{project}/tokens (the `ListTokens` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -9512,6 +11967,28 @@ func (c *ClientWithResponses) RevokeTokenWithResponse(ctx context.Context, proje
 		return nil, err
 	}
 	return ParseRevokeTokenResponse(rsp)
+}
+
+// ReceiveCashfreeWebhookWithBodyWithResponse performs a POST /v1/webhooks/cashfree (the `ReceiveCashfreeWebhook` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ReceiveCashfreeWebhookWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReceiveCashfreeWebhookResponse, error) {
+	rsp, err := c.ReceiveCashfreeWebhookWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReceiveCashfreeWebhookResponse(rsp)
+}
+
+// ReceiveCashfreeWebhookWithResponse performs a POST /v1/webhooks/cashfree (the `ReceiveCashfreeWebhook` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ReceiveCashfreeWebhookWithResponse(ctx context.Context, body ReceiveCashfreeWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*ReceiveCashfreeWebhookResponse, error) {
+	rsp, err := c.ReceiveCashfreeWebhook(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReceiveCashfreeWebhookResponse(rsp)
 }
 
 // ParseGetCliSignInResponse parses an HTTP response from a GetCliSignInWithResponse call
@@ -9761,6 +12238,39 @@ func ParseGetMeResponse(rsp *http.Response) (*GetMeResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest User
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetPlanResponse parses an HTTP response from a GetPlanWithResponse call
+func ParseGetPlanResponse(rsp *http.Response) (*GetPlanResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPlanResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Plan
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -10765,6 +13275,72 @@ func ParseTestRegistryCredentialResponse(rsp *http.Response) (*TestRegistryCrede
 	return response, nil
 }
 
+// ParseGetScalingResponse parses an HTTP response from a GetScalingWithResponse call
+func ParseGetScalingResponse(rsp *http.Response) (*GetScalingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetScalingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Scaling
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetScalingResponse parses an HTTP response from a SetScalingWithResponse call
+func ParseSetScalingResponse(rsp *http.Response) (*SetScalingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetScalingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Scaling
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListProjectAuditResponse parses an HTTP response from a ListProjectAuditWithResponse call
 func ParseListProjectAuditResponse(rsp *http.Response) (*ListProjectAuditResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -10781,6 +13357,237 @@ func ParseListProjectAuditResponse(rsp *http.Response) (*ListProjectAuditRespons
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest AuditPage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetCreditResponse parses an HTTP response from a GetCreditWithResponse call
+func ParseGetCreditResponse(rsp *http.Response) (*GetCreditResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetCreditResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Credit
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetMonthlyLimitResponse parses an HTTP response from a SetMonthlyLimitWithResponse call
+func ParseSetMonthlyLimitResponse(rsp *http.Response) (*SetMonthlyLimitResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetMonthlyLimitResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Credit
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetCreditStatementResponse parses an HTTP response from a GetCreditStatementWithResponse call
+func ParseGetCreditStatementResponse(rsp *http.Response) (*GetCreditStatementResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetCreditStatementResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CreditStatement
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateTopUpResponse parses an HTTP response from a CreateTopUpWithResponse call
+func ParseCreateTopUpResponse(rsp *http.Response) (*CreateTopUpResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateTopUpResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PaymentPage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListDatabaseCopiesResponse parses an HTTP response from a ListDatabaseCopiesWithResponse call
+func ParseListDatabaseCopiesResponse(rsp *http.Response) (*ListDatabaseCopiesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListDatabaseCopiesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DatabaseCopyList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateDatabaseCopyResponse parses an HTTP response from a CreateDatabaseCopyWithResponse call
+func ParseCreateDatabaseCopyResponse(rsp *http.Response) (*CreateDatabaseCopyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateDatabaseCopyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest DatabaseCopy
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDownloadDatabaseCopyResponse parses an HTTP response from a DownloadDatabaseCopyWithResponse call
+func ParseDownloadDatabaseCopyResponse(rsp *http.Response) (*DownloadDatabaseCopyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DownloadDatabaseCopyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DatabaseCopyDownload
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -11314,6 +14121,138 @@ func ParseUpdateMemberResponse(rsp *http.Response) (*UpdateMemberResponse, error
 	return response, nil
 }
 
+// ParseListOrdersResponse parses an HTTP response from a ListOrdersWithResponse call
+func ParseListOrdersResponse(rsp *http.Response) (*ListOrdersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListOrdersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OrderList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateOrderResponse parses an HTTP response from a CreateOrderWithResponse call
+func ParseCreateOrderResponse(rsp *http.Response) (*CreateOrderResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateOrderResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest Order
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCancelOrderResponse parses an HTTP response from a CancelOrderWithResponse call
+func ParseCancelOrderResponse(rsp *http.Response) (*CancelOrderResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CancelOrderResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Order
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePayOrderResponse parses an HTTP response from a PayOrderWithResponse call
+func ParsePayOrderResponse(rsp *http.Response) (*PayOrderResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PayOrderResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PaymentPage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListTokensResponse parses an HTTP response from a ListTokensWithResponse call
 func ParseListTokensResponse(rsp *http.Response) (*ListTokensResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -11395,6 +14334,35 @@ func ParseRevokeTokenResponse(rsp *http.Response) (*RevokeTokenResponse, error) 
 
 	switch {
 	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseReceiveCashfreeWebhookResponse parses an HTTP response from a ReceiveCashfreeWebhookWithResponse call
+func ParseReceiveCashfreeWebhookResponse(rsp *http.Response) (*ReceiveCashfreeWebhookResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReceiveCashfreeWebhookResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
 		break // No content-type
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
