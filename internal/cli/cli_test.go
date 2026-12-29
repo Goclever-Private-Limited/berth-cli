@@ -79,7 +79,7 @@ func TestATokenStaysWithItsAddress(t *testing.T) {
 func TestAddressMustBeSafe(t *testing.T) {
 	newFake(t)
 	t.Setenv(envToken, projectToken)
-	for _, bad := range []string{"http://deployer.example.com", "deployer.example.com", "ftp://localhost", "https://u:p@example.com", "https://"} {
+	for _, bad := range []string{"http://berth.example.com", "berth.example.com", "ftp://localhost", "https://u:p@example.com", "https://"} {
 		fails(t, run(t, "", []string{"projects", "list", "--api", bad}), "Error:")
 	}
 	t.Setenv(envURL, "")
@@ -95,12 +95,12 @@ func TestPipelineTokenComesFirst(t *testing.T) {
 	t.Setenv(envEnvironment, "staging")
 	ok(t, run(t, "", []string{"status"}), "copies ready")
 	if got := f.calls("getAppStatus")[0].header.Get("Authorization"); got != "Bearer "+projectToken {
-		t.Fatal("DEPLOYER_TOKEN was not used")
+		t.Fatal("BERTH_TOKEN was not used")
 	}
 	// Signing out is about the saved sign-in, not the pipeline's token.
 	ok(t, run(t, "", []string{"logout"}), "Signed out")
 	if got := f.calls("logout")[0].header.Get("Authorization"); got != "Bearer "+cliToken {
-		t.Fatal("logout used DEPLOYER_TOKEN")
+		t.Fatal("logout used BERTH_TOKEN")
 	}
 }
 

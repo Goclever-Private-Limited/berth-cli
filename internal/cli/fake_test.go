@@ -30,7 +30,7 @@ const (
 
 func contract(t *testing.T) *openapi3.T {
 	t.Helper()
-	doc, err := openapi3.NewLoader().LoadFromFile("../../openapi/deployer.v1.yaml")
+	doc, err := openapi3.NewLoader().LoadFromFile("../../openapi/berth.v1.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

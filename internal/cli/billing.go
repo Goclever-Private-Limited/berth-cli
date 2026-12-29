@@ -125,7 +125,7 @@ loses nothing. Nothing is charged until you pay with "berth orders pay".`,
 	pay := &cobra.Command{
 		Use: "pay <order ID>", Short: "Open the payment page for an order", Args: cobra.ExactArgs(1),
 		Long: `Open the payment company's page for an order in your browser. Card and bank details are entered there and never reach
-berth or Deployer. The plan starts once the payment is confirmed, which can be a minute later.
+berth or Berth. The plan starts once the payment is confirmed, which can be a minute later.
 
 While the cluster is full the plan starts later, and --accept-delay says that you know. Its time counts from the day it
 starts, and the money goes back by itself when there is no room within 7 days.

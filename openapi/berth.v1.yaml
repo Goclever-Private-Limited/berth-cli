@@ -1,4 +1,4 @@
-# The part of Deployer's API that the CLI uses. Generated; do not edit.
+# The part of Berth's API that the CLI uses. Generated; do not edit.
 components:
     parameters:
         AppPath:
@@ -1914,7 +1914,7 @@ components:
             scheme: bearer
             type: http
 info:
-    title: Deployer API
+    title: Berth API
     version: 1.0.0
 openapi: 3.0.3
 paths:

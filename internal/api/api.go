@@ -1,4 +1,4 @@
-// Package api is the client for Deployer's API. The requests and shapes are generated from openapi/deployer.v1.yaml;
+// Package api is the client for Berth's API. The requests and shapes are generated from openapi/berth.v1.yaml;
 // this file adds the token, the version check and readable errors.
 package api
 
@@ -45,7 +45,7 @@ func (f *Failure) Temporary() bool {
 func CheckURL(raw string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-		return "", fmt.Errorf("%q is not an address such as https://deployer.example.com", raw)
+		return "", fmt.Errorf("%q is not an address such as https://berth.example.com", raw)
 	}
 	if u.Scheme != "https" && (u.Scheme != "http" || !IsLoopback(u.Hostname())) {
 		return "", fmt.Errorf("%q must start with https://", raw)
@@ -112,7 +112,7 @@ func Do[T any](resp *http.Response, err error) (T, error) {
 		return out, err
 	}
 	if err := json.Unmarshal(body, &out); err != nil {
-		return out, errors.New("the answer is not from a Deployer API; check the API address")
+		return out, errors.New("the answer is not from a Berth API; check the API address")
 	}
 	return out, nil
 }

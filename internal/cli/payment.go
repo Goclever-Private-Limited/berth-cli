@@ -47,7 +47,7 @@ func (p *paying) flags(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&p.noBrowser, "no-browser", false, "only print the address of the payment page")
 }
 
-// number returns the mobile number. Deployer passes it on to the payment company and does not keep it.
+// number returns the mobile number. Berth passes it on to the payment company and does not keep it.
 func (p *paying) number(c *command) (string, error) {
 	if p.phone == "" && c.interactive {
 		_, _ = fmt.Fprint(c.err, "Mobile number, for the payment company: ")

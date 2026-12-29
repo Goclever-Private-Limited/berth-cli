@@ -2,8 +2,8 @@
 # fails when the release does not start.
 #
 # Set up once:
-#   - repository secret DEPLOYER_TOKEN: a token from "berth tokens create github --project shop"
-#   - repository variables DEPLOYER_API_URL, DEPLOYER_PROJECT and DEPLOYER_APP
+#   - repository secret BERTH_TOKEN: a token from "berth tokens create github --project shop"
+#   - repository variables BERTH_API_URL, BERTH_PROJECT and BERTH_APP
 #   - the registry login, from your own machine:
 #       berth registry set --kind github --username <GitHub user> --project shop --app web
 #   - when the app calls other services, their domains, also from your own machine:
@@ -21,10 +21,10 @@ concurrency: deploy-staging
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
-  DEPLOYER_API_URL: ${{ vars.DEPLOYER_API_URL }}
-  DEPLOYER_PROJECT: ${{ vars.DEPLOYER_PROJECT }}
-  DEPLOYER_APP: ${{ vars.DEPLOYER_APP }}
-  DEPLOYER_ENVIRONMENT: staging
+  BERTH_API_URL: ${{ vars.BERTH_API_URL }}
+  BERTH_PROJECT: ${{ vars.BERTH_PROJECT }}
+  BERTH_APP: ${{ vars.BERTH_APP }}
+  BERTH_ENVIRONMENT: staging
 
 jobs:
   deploy:
@@ -60,4 +60,4 @@ jobs:
           berth deploys wait
           berth status
         env:
-          DEPLOYER_TOKEN: ${{ secrets.DEPLOYER_TOKEN }}
+          BERTH_TOKEN: ${{ secrets.BERTH_TOKEN }}

@@ -280,13 +280,13 @@ func (c *command) tokensCmd() *cobra.Command {
 	create := &cobra.Command{
 		Use: "create <name>", Short: "Create a token for a pipeline", Args: cobra.ExactArgs(1),
 		Long: `Create a token for a pipeline. The token is printed once, alone on stdout, and cannot be shown again. Store it as
-DEPLOYER_TOKEN in your pipeline's secret settings.`,
+BERTH_TOKEN in your pipeline's secret settings.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in := api.CreateProjectToken{Name: args[0], Role: api.TokenRole(role)}
 			if !in.Role.Valid() {
 				return errors.New("--role must be developer or viewer")
 			}
-			if env != "" { // never from DEPLOYER_ENVIRONMENT: the restriction must be a choice
+			if env != "" { // never from BERTH_ENVIRONMENT: the restriction must be a choice
 				e, err := environment(env)
 				if err != nil {
 					return err
