@@ -53,6 +53,7 @@ berth apps create web --project shop
 export DEPLOYER_PROJECT=shop DEPLOYER_APP=web DEPLOYER_ENVIRONMENT=staging
 
 printf %s "$GITHUB_PAT" | berth registry set --kind github --username octocat
+berth registry set --kind google --host asia-south1-docker.pkg.dev --file key.json
 berth deploy ghcr.io/acme/web:v1.4.0 --port 3000 --wait
 berth status
 berth logs --follow

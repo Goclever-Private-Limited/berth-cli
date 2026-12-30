@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"encoding/base64"
 	"errors"
 	"io"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -164,6 +166,9 @@ func (c *command) onApp(f func(cmd *cobra.Command, client *api.Client, project, 
 	}
 }
 
+// googleUser is the user that Artifact Registry expects with a key file in base64.
+const googleUser = "_json_key_base64"
+
 func (c *command) registryCmd() *cobra.Command {
 	print := func(r api.RegistryCredential) error {
 		return c.show(r, func(w io.Writer) {
@@ -196,12 +201,23 @@ func (c *command) registryCmd() *cobra.Command {
 	set := &cobra.Command{
 		Use: "set", Short: "Save the login for a private registry", Args: cobra.NoArgs,
 		Long: `Save the login an app's images are pulled with. The password or token comes from stdin, from --file, or from a
-hidden prompt.`,
-		Example: `  printf %s "$REGISTRY_TOKEN" | berth registry set --kind github --username octocat --project shop --app web`,
+hidden prompt.
+
+For Google Artifact Registry give a service account's JSON key file. The account needs the role
+roles/artifactregistry.reader on the one repository, and nothing else.`,
+		Example: `  printf %s "$REGISTRY_TOKEN" | berth registry set --kind github --username octocat --project shop --app web
+  berth registry set --kind google --host asia-south1-docker.pkg.dev --file key.json --project shop --app web`,
 		RunE: c.onApp(func(cmd *cobra.Command, client *api.Client, project, app string, _ []string) error {
 			in := api.RegistryCredentialInput{Kind: api.RegistryKind(kind), Username: username}
 			if !in.Kind.Valid() {
-				return errors.New("--kind must be dockerhub, github, gitlab or ecr")
+				return errors.New("--kind must be dockerhub, github, gitlab, ecr or google")
+			}
+			google := in.Kind == api.Google
+			if google && username == "" {
+				in.Username = googleUser
+			}
+			if in.Username == "" {
+				return errors.New("--username is required")
 			}
 			if host != "" {
 				in.Host = &host
@@ -214,6 +230,9 @@ hidden prompt.`,
 				if err != nil {
 					return err
 				}
+				if google && strings.HasPrefix(strings.TrimSpace(secret), "{") {
+					secret = base64.StdEncoding.EncodeToString([]byte(secret))
+				}
 				in.Secret = &secret
 			}
 			r, err := api.Do[api.RegistryCredential](client.SetRegistryCredential(cmd.Context(), project, app, in))
@@ -224,14 +243,13 @@ hidden prompt.`,
 		}),
 	}
 	c.appFlags(set)
-	set.Flags().StringVar(&kind, "kind", "", "dockerhub, github, gitlab or ecr")
-	set.Flags().StringVar(&username, "username", "", "user name, or the access key ID for ecr")
-	set.Flags().StringVar(&host, "host", "", "registry host, when it is not the usual one")
+	set.Flags().StringVar(&kind, "kind", "", "dockerhub, github, gitlab, ecr or google")
+	set.Flags().StringVar(&username, "username", "", "user name, or the access key ID for ecr; not needed for google")
+	set.Flags().StringVar(&host, "host", "", "registry host, for ecr and google")
 	set.Flags().StringVar(&region, "region", "", "AWS region, for ecr")
 	set.Flags().StringVar(&file, "file", "", "read the password or token from this file, or from stdin with -")
 	set.Flags().BoolVar(&keep, "keep-secret", false, "change the other settings and keep the saved password or token")
 	_ = set.MarkFlagRequired("kind")
-	_ = set.MarkFlagRequired("username")
 
 	var confirm string
 	remove := &cobra.Command{
