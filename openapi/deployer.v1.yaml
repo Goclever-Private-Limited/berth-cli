@@ -1,4 +1,4 @@
-# The part of Deployer's API that the CLI uses. Generated; do not edit.
+# The part of Berth's API that the CLI uses. Generated; do not edit.
 components:
     parameters:
         AppPath:
@@ -375,6 +375,10 @@ components:
                     type: string
                 name:
                     $ref: '#/components/schemas/Name'
+                region:
+                    maxLength: 32
+                    minLength: 1
+                    type: string
             required:
                 - name
                 - display_name
@@ -1332,6 +1336,8 @@ components:
             type: object
         Project:
             properties:
+                apps_domain:
+                    type: string
                 created_at:
                     format: date-time
                     type: string
@@ -1350,6 +1356,10 @@ components:
                     items:
                         $ref: '#/components/schemas/Permission'
                     type: array
+                region:
+                    type: string
+                region_name:
+                    type: string
                 role:
                     allOf:
                         - $ref: '#/components/schemas/Role'
@@ -1433,6 +1443,8 @@ components:
                 display_name:
                     type: string
                 name:
+                    type: string
+                region:
                     type: string
                 role:
                     $ref: '#/components/schemas/Role'
@@ -1522,6 +1534,35 @@ components:
                 - succeeded
                 - failed
             type: string
+        Region:
+            properties:
+                apps_domain:
+                    type: string
+                closed_because:
+                    enum:
+                        - full
+                        - not_answering
+                    type: string
+                id:
+                    type: string
+                name:
+                    type: string
+                open:
+                    type: boolean
+            required:
+                - id
+                - name
+                - open
+            type: object
+        RegionList:
+            properties:
+                items:
+                    items:
+                        $ref: '#/components/schemas/Region'
+                    type: array
+            required:
+                - items
+            type: object
         RegistryCredential:
             properties:
                 configured:
@@ -1915,7 +1956,7 @@ components:
             scheme: bearer
             type: http
 info:
-    title: Deployer API
+    title: Berth API
     version: 1.0.0
 openapi: 3.0.3
 paths:
@@ -3437,6 +3478,22 @@ paths:
         parameters:
             - $ref: '#/components/parameters/ProjectPath'
             - $ref: '#/components/parameters/TokenIDPath'
+    /v1/regions:
+        get:
+            operationId: listRegions
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RegionList'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - projects
     /v1/webhooks/cashfree:
         post:
             operationId: receiveCashfreeWebhook

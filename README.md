@@ -84,6 +84,8 @@ berth credit add 500
 
 `berth --help` lists every command, and `berth <command> --help` explains one.
 
+- A project runs in one region, which cannot change later. `berth regions list` shows them. With several, choose one:
+  `berth projects create shop --region ap`.
 - `--wait` makes the command fail when the release fails, so a pipeline stops there.
 - A deploy keeps the port, health path and size of the one before, unless you give new ones.
 - Secrets come from stdin, a file or a hidden prompt, never from the command line.

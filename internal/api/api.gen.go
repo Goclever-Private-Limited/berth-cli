@@ -628,6 +628,24 @@ func (e RefundState) Valid() bool {
 	}
 }
 
+// Defines values for RegionClosedBecause.
+const (
+	Full         RegionClosedBecause = "full"
+	NotAnswering RegionClosedBecause = "not_answering"
+)
+
+// Valid indicates whether the value is a known member of the RegionClosedBecause enum.
+func (e RegionClosedBecause) Valid() bool {
+	switch e {
+	case Full:
+		return true
+	case NotAnswering:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RegistryKind.
 const (
 	Dockerhub RegistryKind = "dockerhub"
@@ -866,8 +884,9 @@ type CreateOrder struct {
 
 // CreateProject defines model for CreateProject.
 type CreateProject struct {
-	DisplayName string `json:"display_name"`
-	Name        Name   `json:"name"`
+	DisplayName string  `json:"display_name"`
+	Name        Name    `json:"name"`
+	Region      *string `json:"region,omitempty"`
 }
 
 // CreateProjectToken defines model for CreateProjectToken.
@@ -1279,12 +1298,15 @@ type PlanPrice struct {
 
 // Project defines model for Project.
 type Project struct {
+	AppsDomain    *string       `json:"apps_domain,omitempty"`
 	CreatedAt     time.Time     `json:"created_at"`
 	DataDeletedAt *time.Time    `json:"data_deleted_at,omitempty"`
 	DisplayName   string        `json:"display_name"`
 	Environments  []Environment `json:"environments"`
 	Name          string        `json:"name"`
 	Permissions   []Permission  `json:"permissions"`
+	Region        *string       `json:"region,omitempty"`
+	RegionName    *string       `json:"region_name,omitempty"`
 	Role          *Role         `json:"role"`
 	Stopped       *CreditStop   `json:"stopped,omitempty"`
 	Suspended     *Suspension   `json:"suspended,omitempty"`
@@ -1316,6 +1338,7 @@ type ProjectSummary struct {
 	CreatedAt   time.Time   `json:"created_at"`
 	DisplayName string      `json:"display_name"`
 	Name        string      `json:"name"`
+	Region      *string     `json:"region,omitempty"`
 	Role        Role        `json:"role"`
 	Suspended   *Suspension `json:"suspended,omitempty"`
 }
@@ -1353,6 +1376,23 @@ type Refund struct {
 
 // RefundState defines model for RefundState.
 type RefundState string
+
+// Region defines model for Region.
+type Region struct {
+	AppsDomain    *string              `json:"apps_domain,omitempty"`
+	ClosedBecause *RegionClosedBecause `json:"closed_because,omitempty"`
+	Id            string               `json:"id"`
+	Name          string               `json:"name"`
+	Open          bool                 `json:"open"`
+}
+
+// RegionClosedBecause defines model for Region.ClosedBecause.
+type RegionClosedBecause string
+
+// RegionList defines model for RegionList.
+type RegionList struct {
+	Items []Region `json:"items"`
+}
 
 // RegistryCredential defines model for RegistryCredential.
 type RegistryCredential struct {
@@ -2130,6 +2170,9 @@ type ClientInterface interface {
 
 	// RevokeToken performs a DELETE /v1/projects/{project}/tokens/{token_id} (the `RevokeToken` operationId) request.
 	RevokeToken(ctx context.Context, project ProjectPath, tokenId TokenIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListRegions performs a GET /v1/regions (the `ListRegions` operationId) request.
+	ListRegions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ReceiveCashfreeWebhookWithBody performs a POST /v1/webhooks/cashfree (the `ReceiveCashfreeWebhook` operationId) request,
 	// with any type of body and a specified content type.
@@ -3422,6 +3465,19 @@ func (c *Client) CreateToken(ctx context.Context, project ProjectPath, body Crea
 // RevokeToken performs a DELETE /v1/projects/{project}/tokens/{token_id} (the `RevokeToken` operationId) request.
 func (c *Client) RevokeToken(ctx context.Context, project ProjectPath, tokenId TokenIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRevokeTokenRequest(c.Server, project, tokenId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListRegions performs a GET /v1/regions (the `ListRegions` operationId) request.
+func (c *Client) ListRegions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListRegionsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -7031,6 +7087,33 @@ func NewRevokeTokenRequest(server string, project ProjectPath, tokenId TokenIDPa
 	return req, nil
 }
 
+// NewListRegionsRequest constructs an http.Request for the ListRegions method
+func NewListRegionsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/regions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewReceiveCashfreeWebhookRequest calls the generic ReceiveCashfreeWebhook builder with application/json body
 func NewReceiveCashfreeWebhookRequest(server string, body ReceiveCashfreeWebhookJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -7594,6 +7677,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	RevokeTokenWithResponse(ctx context.Context, project ProjectPath, tokenId TokenIDPath, reqEditors ...RequestEditorFn) (*RevokeTokenResponse, error)
+
+	// ListRegionsWithResponse performs a GET /v1/regions (the `ListRegions` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListRegionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListRegionsResponse, error)
 
 	// ReceiveCashfreeWebhookWithBodyWithResponse performs a POST /v1/webhooks/cashfree (the `ReceiveCashfreeWebhook` operationId) request,
 	// with any type of body and a specified content type.
@@ -11088,6 +11176,54 @@ func (r RevokeTokenResponse) ContentType() string {
 	return ""
 }
 
+type ListRegionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RegionList
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListRegionsResponse) GetJSON200() *RegionList {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListRegionsResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListRegionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListRegionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListRegionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListRegionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ReceiveCashfreeWebhookResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -12183,6 +12319,17 @@ func (c *ClientWithResponses) RevokeTokenWithResponse(ctx context.Context, proje
 		return nil, err
 	}
 	return ParseRevokeTokenResponse(rsp)
+}
+
+// ListRegionsWithResponse performs a GET /v1/regions (the `ListRegions` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListRegionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListRegionsResponse, error) {
+	rsp, err := c.ListRegions(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListRegionsResponse(rsp)
 }
 
 // ReceiveCashfreeWebhookWithBodyWithResponse performs a POST /v1/webhooks/cashfree (the `ReceiveCashfreeWebhook` operationId) request,
@@ -14605,6 +14752,39 @@ func ParseRevokeTokenResponse(rsp *http.Response) (*RevokeTokenResponse, error) 
 	switch {
 	case rsp.StatusCode == 204:
 		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListRegionsResponse parses an HTTP response from a ListRegionsWithResponse call
+func ParseListRegionsResponse(rsp *http.Response) (*ListRegionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListRegionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RegionList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest Error
