@@ -15,6 +15,46 @@ func group(use, short string, subs ...*cobra.Command) *cobra.Command {
 	return cmd
 }
 
+func (c *command) regionsCmd() *cobra.Command {
+	list := &cobra.Command{
+		Use: "list", Short: "List the regions, and whether a new project can go there", Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			client, err := c.client()
+			if err != nil {
+				return err
+			}
+			l, err := api.Do[api.RegionList](client.ListRegions(cmd.Context()))
+			if err != nil {
+				return err
+			}
+			return c.show(l, func(w io.Writer) {
+				rows := [][]string{}
+				for _, r := range l.Items {
+					rows = append(rows, []string{r.Id, r.Name, regionState(r), text(r.AppsDomain)})
+				}
+				table(w, "There are no regions.", []string{"REGION", "NAME", "NEW PROJECTS", "ADDRESSES END IN"}, rows)
+			})
+		},
+	}
+	return group("regions", "See where a project can run", list)
+}
+
+// regionState says whether a region takes a new project, and why not.
+func regionState(r api.Region) string {
+	switch {
+	case r.Open:
+		return "yes"
+	case r.ClosedBecause == nil:
+		return "no"
+	case *r.ClosedBecause == api.Full:
+		return "no: no room now"
+	case *r.ClosedBecause == api.NotAnswering:
+		return "no: not available now"
+	default:
+		return "no: " + string(*r.ClosedBecause)
+	}
+}
+
 func (c *command) projectsCmd() *cobra.Command {
 	list := &cobra.Command{
 		Use: "list", Short: "List your projects", Args: cobra.NoArgs,
@@ -30,14 +70,14 @@ func (c *command) projectsCmd() *cobra.Command {
 			return c.show(l, func(w io.Writer) {
 				rows := [][]string{}
 				for _, p := range l.Items {
-					rows = append(rows, []string{p.Name, p.DisplayName, string(p.Role), when(p.CreatedAt), status(p.Suspended)})
+					rows = append(rows, []string{p.Name, p.DisplayName, string(p.Role), text(p.Region), when(p.CreatedAt), status(p.Suspended)})
 				}
-				table(w, "You have no projects.", []string{"NAME", "DISPLAY NAME", "ROLE", "CREATED", "STATUS"}, rows)
+				table(w, "You have no projects.", []string{"NAME", "DISPLAY NAME", "ROLE", "REGION", "CREATED", "STATUS"}, rows)
 			})
 		},
 	}
 
-	var displayName string
+	var displayName, region string
 	create := &cobra.Command{
 		Use: "create <name>", Short: "Create a project", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -45,15 +85,26 @@ func (c *command) projectsCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			p, err := api.Do[api.Project](client.CreateProject(cmd.Context(),
-				api.CreateProject{Name: args[0], DisplayName: first(displayName, args[0])}))
+			in := api.CreateProject{Name: args[0], DisplayName: first(displayName, args[0])}
+			if region != "" {
+				in.Region = &region
+			}
+			p, err := api.Do[api.Project](client.CreateProject(cmd.Context(), in))
 			if err != nil {
 				return err
 			}
-			return c.show(p, func(w io.Writer) { say(w, "Created project %s.", p.Name) })
+			return c.show(p, func(w io.Writer) {
+				if p.RegionName == nil {
+					say(w, "Created project %s.", p.Name)
+					return
+				}
+				say(w, "Created project %s in %s.", p.Name, *p.RegionName)
+			})
 		},
 	}
 	create.Flags().StringVar(&displayName, "display-name", "", "name shown to people (default: the project's name)")
+	create.Flags().StringVar(&region, "region", "",
+		"where the project runs, from berth regions list; it cannot change later (needed only when there are several)")
 
 	show := &cobra.Command{
 		Use: "show [name]", Short: "Show a project and what you may do in it", Args: cobra.MaximumNArgs(1),
@@ -67,7 +118,7 @@ func (c *command) projectsCmd() *cobra.Command {
 				for _, x := range p.Permissions {
 					may = append(may, string(x))
 				}
-				fields(w, "Name", p.Name, "Display name", p.DisplayName, "Your role", text(p.Role), "Created", when(p.CreatedAt),
+				fields(w, "Name", p.Name, "Display name", p.DisplayName, "Your role", text(p.Role), "Region", text(p.RegionName), "Created", when(p.CreatedAt),
 					"Status", status(p.Suspended),
 					"You may", strings.Join(may, ", "))
 			})

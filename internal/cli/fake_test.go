@@ -30,7 +30,7 @@ const (
 
 func contract(t *testing.T) *openapi3.T {
 	t.Helper()
-	doc, err := openapi3.NewLoader().LoadFromFile("../../openapi/deployer.v1.yaml")
+	doc, err := openapi3.NewLoader().LoadFromFile("../../openapi/berth.v1.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +276,7 @@ func deploy(state, extra string) string {
 const (
 	at       = `"2026-01-02T03:04:05Z"`
 	user     = `{"id":"` + id1 + `","email":"sam@example.com","name":"Sam","created_at":` + at + `}`
-	project  = `{"name":"shop","display_name":"Shop","created_at":` + at + `,"role":"owner","permissions":["project.view","deploy"],"environments":[{"name":"production"},{"name":"staging"}]}`
+	project  = `{"name":"shop","display_name":"Shop","created_at":` + at + `,"role":"owner","region":"ap","region_name":"Asia Pacific","apps_domain":"example.com","permissions":["project.view","deploy"],"environments":[{"name":"production"},{"name":"staging"}]}`
 	app      = `{"name":"web","created_at":` + at + `,"addresses":{"production":"https://web.example.com","staging":"https://web-staging.example.com"}}`
 	member   = `{"user_id":"` + id1 + `","email":"sam@example.com","name":"Sam","role":"developer","is_you":false,"joined_at":` + at + `}`
 	invited  = `{"id":"` + id1 + `","email":"kim@example.com","role":"viewer","status":"pending","invited_by_name":"Sam","created_at":` + at + `,"expires_at":` + at + `,"sent_at":null}`
@@ -322,6 +322,7 @@ var defaults = map[string]string{
 	"wakeDatabase":           postgres,
 	"listProjects":           `{"items":[{"name":"shop","display_name":"Shop","role":"owner","created_at":` + at + `}]}`,
 	"createProject":          project,
+	"listRegions":            `{"items":[{"id":"ap","name":"Asia Pacific","open":true,"apps_domain":"example.com"},{"id":"eu","name":"Europe","open":false,"closed_because":"full"}]}`,
 	"getProject":             project,
 	"updateProject":          project,
 	"listEnvironments":       `{"items":[{"name":"production"},{"name":"staging"}]}`,

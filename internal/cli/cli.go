@@ -23,11 +23,11 @@ const releasesURL = "https://github.com/Goclever-Private-Limited/berth-cli/relea
 
 // Environment variables the CLI reads.
 const (
-	envURL         = "DEPLOYER_API_URL"
-	envToken       = "DEPLOYER_TOKEN" // #nosec G101 -- the variable's name
-	envProject     = "DEPLOYER_PROJECT"
-	envApp         = "DEPLOYER_APP"
-	envEnvironment = "DEPLOYER_ENVIRONMENT"
+	envURL         = "BERTH_API_URL"
+	envToken       = "BERTH_TOKEN" // #nosec G101 -- the variable's name
+	envProject     = "BERTH_PROJECT"
+	envApp         = "BERTH_APP"
+	envEnvironment = "BERTH_ENVIRONMENT"
 )
 
 // command is one run of the CLI: its flags, and the parts of the machine that tests replace.
@@ -79,8 +79,8 @@ func (c *command) root() *cobra.Command {
 		Short: "Deploy container images from a terminal or a pipeline",
 		Long: `berth deploys container images from a terminal or a pipeline.
 
-Sign in with "berth login <API address>". In a pipeline, set DEPLOYER_API_URL and DEPLOYER_TOKEN instead.
-DEPLOYER_PROJECT, DEPLOYER_APP and DEPLOYER_ENVIRONMENT stand in for --project, --app and --env.`,
+Sign in with "berth login <API address>". In a pipeline, set BERTH_API_URL and BERTH_TOKEN instead.
+BERTH_PROJECT, BERTH_APP and BERTH_ENVIRONMENT stand in for --project, --app and --env.`,
 		SilenceUsage: true, SilenceErrors: true,
 		PersistentPreRunE: func(*cobra.Command, []string) error {
 			if c.output != "text" && c.output != "json" {
@@ -94,7 +94,7 @@ DEPLOYER_PROJECT, DEPLOYER_APP and DEPLOYER_ENVIRONMENT stand in for --project, 
 	root.PersistentFlags().StringVarP(&c.output, "output", "o", "text", "how to print the answer: text or json")
 	root.AddCommand(
 		c.loginCmd(), c.logoutCmd(), c.whoamiCmd(), c.terminalsCmd(), c.versionCmd(),
-		c.projectsCmd(), c.environmentsCmd(), c.appsCmd(),
+		c.projectsCmd(), c.regionsCmd(), c.environmentsCmd(), c.appsCmd(),
 		c.deployCmd(), c.deploysCmd(), c.promoteCmd(), c.rollbackCmd(), c.statusCmd(), c.logsCmd(), c.metricsCmd(), c.scalingCmd(),
 		c.variablesCmd(), c.secretsCmd(), c.servicesCmd(), c.copiesCmd(), c.registryCmd(), c.domainsCmd(),
 		c.planCmd(), c.ordersCmd(), c.creditCmd(),
@@ -128,7 +128,7 @@ func (c *command) anonymous() (*api.Client, error) {
 	return api.New(addr, "", c.version, c.http)
 }
 
-// client returns a client that is signed in, with DEPLOYER_TOKEN before the token saved by login.
+// client returns a client that is signed in, with BERTH_TOKEN before the token saved by login.
 func (c *command) client() (*api.Client, error) {
 	addr, err := c.address()
 	if err != nil {

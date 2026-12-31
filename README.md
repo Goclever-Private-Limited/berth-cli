@@ -1,6 +1,6 @@
 # berth
 
-Deploy your container images from a terminal or a pipeline. `berth` is the command-line tool for Deployer: whatever
+Deploy your container images from a terminal or a pipeline. `berth` is the command-line tool for Berth: whatever
 you can do with your projects in the web app, you can do here, through the same API and with the same permissions.
 
 ## Install
@@ -32,7 +32,7 @@ With Go: `go install github.com/Goclever-Private-Limited/berth-cli/cmd/berth@lat
 ## Sign in
 
 ```sh
-berth login https://deployer.example.com   # your Deployer API address
+berth login https://berth.example.com   # your Berth API address
 berth whoami
 ```
 
@@ -50,7 +50,7 @@ A server or a pipeline has no keychain. Use a project token there, as below.
 berth projects create shop
 berth apps create web --project shop
 
-export DEPLOYER_PROJECT=shop DEPLOYER_APP=web DEPLOYER_ENVIRONMENT=staging
+export BERTH_PROJECT=shop BERTH_APP=web BERTH_ENVIRONMENT=staging
 
 printf %s "$GITHUB_PAT" | berth registry set --kind github --username octocat
 berth registry set --kind google --host asia-south1-docker.pkg.dev --file key.json
@@ -84,6 +84,8 @@ berth credit add 500
 
 `berth --help` lists every command, and `berth <command> --help` explains one.
 
+- A project runs in one region, which cannot change later. `berth regions list` shows them. With several, choose one:
+  `berth projects create shop --region ap`.
 - `--wait` makes the command fail when the release fails, so a pipeline stops there.
 - A deploy keeps the port, health path and size of the one before, unless you give new ones.
 - Secrets come from stdin, a file or a hidden prompt, never from the command line.
@@ -94,7 +96,7 @@ berth credit add 500
 - `berth copies` makes files of a project's Postgres that you can download, up to 3 a day. A download never replaces a
   file, and only you can read it.
 - `berth orders pay` and `berth credit add` open the payment company's page in a browser on this machine, so they do not
-  work over SSH; pay in the web app there. Card and bank details never reach `berth` or Deployer. With `--output json`
+  work over SSH; pay in the web app there. Card and bank details never reach `berth` or Berth. With `--output json`
   they open nothing and print the page's address and the fields to post to it. Amounts are in whole rupees; in JSON
   they are in paise.
 - An app reaches only the outside domains on its list, and each environment has its own. A pre-approved domain works
@@ -110,15 +112,15 @@ berth credit add 500
 
 | Variable               | Meaning                                                     |
 | ---------------------- | ----------------------------------------------------------- |
-| `DEPLOYER_API_URL`     | API address; also `--api`. `berth login` saves it           |
-| `DEPLOYER_TOKEN`       | Project token for pipelines; used before a saved sign-in    |
-| `DEPLOYER_PROJECT`     | Default for `--project`                                     |
-| `DEPLOYER_APP`         | Default for `--app`                                         |
-| `DEPLOYER_ENVIRONMENT` | Default for `--env`: `staging` or `production`              |
+| `BERTH_API_URL`     | API address; also `--api`. `berth login` saves it           |
+| `BERTH_TOKEN`       | Project token for pipelines; used before a saved sign-in    |
+| `BERTH_PROJECT`     | Default for `--project`                                     |
+| `BERTH_APP`         | Default for `--app`                                         |
+| `BERTH_ENVIRONMENT` | Default for `--env`: `staging` or `production`              |
 
 ## In a pipeline
 
-Create a token with `berth tokens create github --project shop` and store it as the secret `DEPLOYER_TOKEN`. Then copy
+Create a token with `berth tokens create github --project shop` and store it as the secret `BERTH_TOKEN`. Then copy
 one of these:
 
 - [GitHub Actions](examples/github-actions.yml)
@@ -139,10 +141,10 @@ You need Go, in the version `go.mod` names.
 ```sh
 make test       # no network and no account needed
 make lint
-make generate   # the API client, after openapi/deployer.v1.yaml changed
+make generate   # the API client, after openapi/berth.v1.yaml changed
 ```
 
-`openapi/deployer.v1.yaml` is the part of the API's contract that the CLI uses. It is generated from the full contract,
+`openapi/berth.v1.yaml` is the part of the API's contract that the CLI uses. It is generated from the full contract,
 so change it there and not here. `internal/cli/coverage_test.go` runs every command against a fake API that holds each
 request to the contract, and fails when an operation has neither a command nor a written reason for having none.
 

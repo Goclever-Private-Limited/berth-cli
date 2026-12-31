@@ -77,7 +77,7 @@ reaching it, and start again when you raise it or on the 1st. It is needed befor
 	add := &cobra.Command{
 		Use: "add <rupees>", Short: "Open the payment page to add credit", Args: cobra.ExactArgs(1),
 		Long: `Open the payment company's page in your browser to add credit, in whole rupees. Card and bank details are entered there
-and never reach berth or Deployer. The credit is added once the payment is confirmed, which can be a minute later, and
+and never reach berth or Berth. The credit is added once the payment is confirmed, which can be a minute later, and
 starts apps that had stopped for want of it.
 
 With --output json, berth opens nothing and prints the page's address and the fields to post to it.`,

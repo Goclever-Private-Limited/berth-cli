@@ -26,7 +26,7 @@ func (c *command) loginCmd() *cobra.Command {
 		Long: `Sign in with your browser. berth prints a link that carries a one-time code, and opens it. The browser may be on another
 machine. Approve only a sign-in that you started yourself just now.
 
-The token is kept in the system keychain. In a pipeline, set DEPLOYER_TOKEN to a project token instead.`,
+The token is kept in the system keychain. In a pipeline, set BERTH_TOKEN to a project token instead.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 1 {
@@ -107,7 +107,7 @@ func (c *command) logoutCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			token, err := settings.Token(addr) // the saved sign-in, never DEPLOYER_TOKEN
+			token, err := settings.Token(addr) // the saved sign-in, never BERTH_TOKEN
 			if err != nil {
 				return err
 			}
