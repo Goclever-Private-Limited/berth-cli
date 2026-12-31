@@ -634,6 +634,7 @@ const (
 	Ecr       RegistryKind = "ecr"
 	Github    RegistryKind = "github"
 	Gitlab    RegistryKind = "gitlab"
+	Google    RegistryKind = "google"
 )
 
 // Valid indicates whether the value is a known member of the RegistryKind enum.
@@ -646,6 +647,8 @@ func (e RegistryKind) Valid() bool {
 	case Github:
 		return true
 	case Gitlab:
+		return true
+	case Google:
 		return true
 	default:
 		return false

@@ -3,6 +3,7 @@ package cli
 import (
 	"net/http"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -141,8 +142,12 @@ func TestCopyDownload(t *testing.T) {
 	args := []string{"copies", "download", id1, "-p", "shop"}
 	ok(t, run(t, "", args), "Saved shop-staging.dump")
 	info, err := os.Stat("shop-staging.dump")
-	if err != nil || info.Size() != 5 || info.Mode().Perm()&0o077 != 0 {
+	if err != nil || info.Size() != 5 {
 		t.Fatalf("saved %v, %v", info, err)
+	}
+	// Windows has no such permissions: the file gets those of its folder.
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
+		t.Fatalf("others can read the copy: %v", info.Mode())
 	}
 	if h := f.calls("/files/")[0].header; h.Get("Authorization") != "" {
 		t.Fatal("the token went to the file store")
