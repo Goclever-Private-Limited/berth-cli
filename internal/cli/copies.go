@@ -33,7 +33,7 @@ func (c *command) copiesCmd() *cobra.Command {
 			}
 			return c.show(l, func(w io.Writer) {
 				if !l.Available {
-					say(w, "This Deployer cannot make database copies.")
+					say(w, "This Berth cannot make database copies.")
 				}
 				rows := [][]string{}
 				for _, x := range l.Items {

@@ -64,7 +64,7 @@ func Save(f File) error {
 }
 
 // ErrNoKeychain means this machine has no usable system keychain, as on most servers.
-var ErrNoKeychain = errors.New("this machine has no usable system keychain. In a pipeline or on a server, set DEPLOYER_TOKEN to a project token instead")
+var ErrNoKeychain = errors.New("this machine has no usable system keychain. In a pipeline or on a server, set BERTH_TOKEN to a project token instead")
 
 // CheckKeychain makes sure a token can be saved, before asking someone to sign in.
 func CheckKeychain() error {

@@ -106,7 +106,7 @@ Postgres keeps its data until you switch it on again. What Redis held is lost.`,
 
 	password := &cobra.Command{
 		Use: "change-password <database|redis>", Short: "Give a service a new password", Args: cobra.ExactArgs(1),
-		Long: `Give Postgres (database) or Redis a new password. Deployer makes it, gives it to the apps and never shows it. The
+		Long: `Give Postgres (database) or Redis a new password. Berth makes it, gives it to the apps and never shows it. The
 live apps restart, and may fail to connect for about a minute. Redis restarts too, and starts empty.`,
 		RunE: c.onService(func(cmd *cobra.Command, client *api.Client, t serviceTarget) error {
 			return c.changeService(cmd.Context(), client.ChangeServicePassword, t, "Changing the password of")
@@ -133,7 +133,7 @@ live apps restart, and may fail to connect for about a minute. Redis restarts to
 
 	wake := &cobra.Command{
 		Use: "wake database", Short: "Start a Postgres that was paused because its disk is full", Args: cobra.ExactArgs(1),
-		Long: `Start a Postgres that Deployer paused because its disk is full. It runs for an hour, read-only, so that you can delete
+		Long: `Start a Postgres that Berth paused because its disk is full. It runs for an hour, read-only, so that you can delete
 data or make a copy. It keeps running once it takes less than its disk; otherwise it is paused again.`,
 		RunE: c.onService(func(cmd *cobra.Command, client *api.Client, t serviceTarget) error {
 			return c.changeService(cmd.Context(), client.WakeDatabase, t, "Waking")

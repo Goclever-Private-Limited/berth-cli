@@ -2,8 +2,8 @@
 # fails when the release does not start.
 #
 # Set up once:
-#   - CI/CD variables: DEPLOYER_TOKEN (masked and protected; a token from "berth tokens create gitlab --project shop"),
-#     DEPLOYER_API_URL, DEPLOYER_PROJECT and DEPLOYER_APP
+#   - CI/CD variables: BERTH_TOKEN (masked and protected; a token from "berth tokens create gitlab --project shop"),
+#     BERTH_API_URL, BERTH_PROJECT and BERTH_APP
 #   - the registry login, from your own machine, with a deploy token that has read_registry:
 #       berth registry set --kind gitlab --username <deploy token user> --project shop --app web
 #   - when the app calls other services, their domains, also from your own machine:
@@ -32,7 +32,7 @@ deploy:
   resource_group: staging
   environment: staging
   variables:
-    DEPLOYER_ENVIRONMENT: staging
+    BERTH_ENVIRONMENT: staging
   before_script:
     - apt-get update -qq && apt-get install -qqy ca-certificates curl
     - base=https://github.com/Goclever-Private-Limited/berth-cli/releases/latest/download
