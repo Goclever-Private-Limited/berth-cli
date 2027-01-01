@@ -246,6 +246,15 @@ components:
             required:
                 - items
             type: object
+        BillingSummary:
+            properties:
+                projects:
+                    items:
+                        $ref: '#/components/schemas/ProjectBilling'
+                    type: array
+            required:
+                - projects
+            type: object
         BlockedDomain:
             properties:
                 count:
@@ -845,6 +854,38 @@ components:
             required:
                 - error
             type: object
+        FirstProject:
+            properties:
+                choose_region:
+                    type: boolean
+                project:
+                    $ref: '#/components/schemas/Project'
+            required:
+                - choose_region
+            type: object
+        FoundApp:
+            properties:
+                name:
+                    type: string
+                project:
+                    type: string
+                project_display_name:
+                    type: string
+            required:
+                - project
+                - project_display_name
+                - name
+            type: object
+        FoundProject:
+            properties:
+                display_name:
+                    type: string
+                name:
+                    type: string
+            required:
+                - name
+                - display_name
+            type: object
         Invitation:
             properties:
                 created_at:
@@ -1377,6 +1418,47 @@ components:
                 - permissions
                 - environments
             type: object
+        ProjectBilling:
+            properties:
+                balance_paise:
+                    format: int64
+                    type: integer
+                display_name:
+                    type: string
+                forecast_paise:
+                    format: int64
+                    type: integer
+                has_plan:
+                    type: boolean
+                low_credit:
+                    type: boolean
+                monthly_limit_paise:
+                    format: int64
+                    type: integer
+                near_limit:
+                    type: boolean
+                plan_ends_at:
+                    format: date-time
+                    type: string
+                plan_name:
+                    type: string
+                project:
+                    type: string
+                spent_paise:
+                    format: int64
+                    type: integer
+                stopped:
+                    $ref: '#/components/schemas/CreditStop'
+            required:
+                - project
+                - display_name
+                - has_plan
+                - balance_paise
+                - spent_paise
+                - forecast_paise
+                - near_limit
+                - low_credit
+            type: object
         ProjectList:
             properties:
                 items:
@@ -1690,6 +1772,20 @@ components:
             required:
                 - min_copies
                 - max_copies
+            type: object
+        SearchResults:
+            properties:
+                apps:
+                    items:
+                        $ref: '#/components/schemas/FoundApp'
+                    type: array
+                projects:
+                    items:
+                        $ref: '#/components/schemas/FoundProject'
+                    type: array
+            required:
+                - projects
+                - apps
             type: object
         Service:
             properties:
@@ -2067,6 +2163,62 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/User'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - account
+    /v1/me/billing:
+        get:
+            operationId: getMyBilling
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BillingSummary'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - billing
+    /v1/me/first-project:
+        post:
+            operationId: createFirstProject
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/FirstProject'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - projects
+    /v1/me/search:
+        get:
+            operationId: searchMine
+            parameters:
+                - in: query
+                  name: q
+                  required: true
+                  schema:
+                    maxLength: 64
+                    minLength: 1
+                    type: string
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SearchResults'
                     description: ""
                 default:
                     $ref: '#/components/responses/Error'

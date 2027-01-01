@@ -49,6 +49,7 @@ A server or a pipeline has no keychain. Use a project token there, as below.
 ```sh
 berth projects create shop
 berth apps create web --project shop
+berth search web                        # your projects and apps, by name
 
 export BERTH_PROJECT=shop BERTH_APP=web BERTH_ENVIRONMENT=staging
 
@@ -75,6 +76,7 @@ berth promote --wait                   # run in production what staging runs
 berth deploys list --env production
 berth rollback <deploy ID> --env production --wait
 
+berth billing                          # this month's spend of all your projects
 berth plan                             # the yearly plan and its prices
 berth orders create --years 1 --invoice-to "Acme Pvt Ltd"
 berth orders pay <order ID>
@@ -84,6 +86,7 @@ berth credit add 500
 
 `berth --help` lists every command, and `berth <command> --help` explains one.
 
+- A new account's first project, "My project", is made when it first signs in.
 - A project runs in one region, which cannot change later. `berth regions list` shows them. With several, choose one:
   `berth projects create shop --region ap`.
 - `--wait` makes the command fail when the release fails, so a pipeline stops there.
@@ -126,8 +129,8 @@ one of these:
 - [GitHub Actions](examples/github-actions.yml)
 - [GitLab CI](examples/gitlab-ci.yml)
 
-A project token deploys and manages variables. Some commands, such as `services`, `copies`, `orders`, `credit`, `domains`
-and `metrics`, need a person who signed in; the API refuses the token there.
+A project token deploys and manages variables. Some commands, such as `search`, `billing`, `services`, `copies`, `orders`,
+`credit`, `domains` and `metrics`, need a person who signed in; the API refuses the token there.
 
 ## Versions
 

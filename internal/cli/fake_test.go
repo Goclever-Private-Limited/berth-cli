@@ -295,6 +295,11 @@ const (
 	logs     = `{"copy":"web-1","previous":false,"truncated":false,"lines":[{"at":` + at + `,"text":"hello"}]}`
 )
 
+const (
+	billingInOrder = `{"project":"books","display_name":"Books","has_plan":true,"plan_name":"Standard","plan_ends_at":"2027-12-01T19:00:00Z","balance_paise":0,"spent_paise":0,"forecast_paise":0,"near_limit":false,"low_credit":false}`
+	billingStopped = `{"project":"shop","display_name":"Shop","has_plan":false,"balance_paise":0,"spent_paise":4950,"monthly_limit_paise":100000,"forecast_paise":4950,"near_limit":false,"low_credit":true,"stopped":{"reason":"no_credit","since":"2026-12-02T03:04:05Z"}}`
+)
+
 func order(state, extra string) string {
 	return `{"id":"` + id1 + `","state":"` + state + `","plan_name":"Standard","price":` + price + `,"billing_name":"Acme","ordered_by_name":"Sam","created_at":` + at + `,"payment_started":false,"refunds":[]` + extra + `}`
 }
@@ -318,6 +323,9 @@ var defaults = map[string]string{
 	"getCliSignIn":           `{"client_id":"the-cli","device_authorization_url":"$URL/idp/device","token_url":"$URL/idp/token","scopes":[]}`,
 	"getCliSupport":          `{"minimum_version":"0.1.0"}`,
 	"getMe":                  user,
+	"createFirstProject":     `{"choose_region":false}`,
+	"searchMine":             `{"projects":[{"name":"shop","display_name":"Shop"}],"apps":[{"project":"shop","project_display_name":"Shop","name":"web"}]}`,
+	"getMyBilling":           `{"projects":[` + billingInOrder + `,` + billingStopped + `]}`,
 	"listTerminals":          `{"items":[{"id":"` + id1 + `","device_name":"sams-laptop","client":"berth 1.2.3","created_at":` + at + `,"last_seen_at":` + at + `,"expires_at":` + at + `,"current":true}]}`,
 	"wakeDatabase":           postgres,
 	"listProjects":           `{"items":[{"name":"shop","display_name":"Shop","role":"owner","created_at":` + at + `}]}`,

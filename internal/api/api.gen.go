@@ -820,6 +820,11 @@ type AuditPage struct {
 	NextBefore *int64       `json:"next_before"`
 }
 
+// BillingSummary defines model for BillingSummary.
+type BillingSummary struct {
+	Projects []ProjectBilling `json:"projects"`
+}
+
 // BlockedDomain defines model for BlockedDomain.
 type BlockedDomain struct {
 	Count       int                 `json:"count"`
@@ -1086,6 +1091,25 @@ type Error struct {
 	} `json:"error"`
 }
 
+// FirstProject defines model for FirstProject.
+type FirstProject struct {
+	ChooseRegion bool     `json:"choose_region"`
+	Project      *Project `json:"project,omitempty"`
+}
+
+// FoundApp defines model for FoundApp.
+type FoundApp struct {
+	Name               string `json:"name"`
+	Project            string `json:"project"`
+	ProjectDisplayName string `json:"project_display_name"`
+}
+
+// FoundProject defines model for FoundProject.
+type FoundProject struct {
+	DisplayName string `json:"display_name"`
+	Name        string `json:"name"`
+}
+
 // Invitation defines model for Invitation.
 type Invitation struct {
 	CreatedAt     time.Time          `json:"created_at"`
@@ -1312,6 +1336,22 @@ type Project struct {
 	Suspended     *Suspension   `json:"suspended,omitempty"`
 }
 
+// ProjectBilling defines model for ProjectBilling.
+type ProjectBilling struct {
+	BalancePaise      int64       `json:"balance_paise"`
+	DisplayName       string      `json:"display_name"`
+	ForecastPaise     int64       `json:"forecast_paise"`
+	HasPlan           bool        `json:"has_plan"`
+	LowCredit         bool        `json:"low_credit"`
+	MonthlyLimitPaise *int64      `json:"monthly_limit_paise,omitempty"`
+	NearLimit         bool        `json:"near_limit"`
+	PlanEndsAt        *time.Time  `json:"plan_ends_at,omitempty"`
+	PlanName          *string     `json:"plan_name,omitempty"`
+	Project           string      `json:"project"`
+	SpentPaise        int64       `json:"spent_paise"`
+	Stopped           *CreditStop `json:"stopped,omitempty"`
+}
+
 // ProjectList defines model for ProjectList.
 type ProjectList struct {
 	Items []ProjectSummary `json:"items"`
@@ -1451,6 +1491,12 @@ type Scaling struct {
 type ScalingInput struct {
 	MaxCopies int `json:"max_copies"`
 	MinCopies int `json:"min_copies"`
+}
+
+// SearchResults defines model for SearchResults.
+type SearchResults struct {
+	Apps     []FoundApp     `json:"apps"`
+	Projects []FoundProject `json:"projects"`
 }
 
 // Service defines model for Service.
@@ -1625,6 +1671,11 @@ type UserIDPath = openapi_types.UUID
 
 // VariableNamePath defines model for VariableNamePath.
 type VariableNamePath = string
+
+// SearchMineParams defines parameters for SearchMine.
+type SearchMineParams struct {
+	Q string `form:"q" json:"q"`
+}
 
 // DeleteProjectParams defines parameters for DeleteProject.
 type DeleteProjectParams struct {
@@ -1869,6 +1920,15 @@ type ClientInterface interface {
 
 	// GetMe performs a GET /v1/me (the `GetMe` operationId) request.
 	GetMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMyBilling performs a GET /v1/me/billing (the `GetMyBilling` operationId) request.
+	GetMyBilling(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateFirstProject performs a POST /v1/me/first-project (the `CreateFirstProject` operationId) request.
+	CreateFirstProject(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SearchMine performs a GET /v1/me/search (the `SearchMine` operationId) request.
+	SearchMine(ctx context.Context, params *SearchMineParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListTerminals performs a GET /v1/me/terminals (the `ListTerminals` operationId) request.
 	ListTerminals(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -2294,6 +2354,45 @@ func (c *Client) PreviewInvitation(ctx context.Context, body PreviewInvitationJS
 // GetMe performs a GET /v1/me (the `GetMe` operationId) request.
 func (c *Client) GetMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetMeRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMyBilling performs a GET /v1/me/billing (the `GetMyBilling` operationId) request.
+func (c *Client) GetMyBilling(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMyBillingRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateFirstProject performs a POST /v1/me/first-project (the `CreateFirstProject` operationId) request.
+func (c *Client) CreateFirstProject(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateFirstProjectRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SearchMine performs a GET /v1/me/search (the `SearchMine` operationId) request.
+func (c *Client) SearchMine(ctx context.Context, params *SearchMineParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchMineRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -3721,6 +3820,110 @@ func NewGetMeRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetMyBillingRequest constructs an http.Request for the GetMyBilling method
+func NewGetMyBillingRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/me/billing"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateFirstProjectRequest constructs an http.Request for the CreateFirstProject method
+func NewCreateFirstProjectRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/me/first-project"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSearchMineRequest constructs an http.Request for the SearchMine method
+func NewSearchMineRequest(server string, params *SearchMineParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/me/search"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -7243,6 +7446,21 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetMeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMeResponse, error)
 
+	// GetMyBillingWithResponse performs a GET /v1/me/billing (the `GetMyBilling` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetMyBillingWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMyBillingResponse, error)
+
+	// CreateFirstProjectWithResponse performs a POST /v1/me/first-project (the `CreateFirstProject` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreateFirstProjectWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*CreateFirstProjectResponse, error)
+
+	// SearchMineWithResponse performs a GET /v1/me/search (the `SearchMine` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SearchMineWithResponse(ctx context.Context, params *SearchMineParams, reqEditors ...RequestEditorFn) (*SearchMineResponse, error)
+
 	// ListTerminalsWithResponse performs a GET /v1/me/terminals (the `ListTerminals` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -8010,6 +8228,150 @@ func (r GetMeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetMeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMyBillingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *BillingSummary
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMyBillingResponse) GetJSON200() *BillingSummary {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetMyBillingResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMyBillingResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMyBillingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMyBillingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMyBillingResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateFirstProjectResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FirstProject
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CreateFirstProjectResponse) GetJSON200() *FirstProject {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r CreateFirstProjectResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateFirstProjectResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateFirstProjectResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateFirstProjectResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateFirstProjectResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SearchMineResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SearchResults
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SearchMineResponse) GetJSON200() *SearchResults {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r SearchMineResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r SearchMineResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SearchMineResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SearchMineResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SearchMineResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -11364,6 +11726,39 @@ func (c *ClientWithResponses) GetMeWithResponse(ctx context.Context, reqEditors 
 	return ParseGetMeResponse(rsp)
 }
 
+// GetMyBillingWithResponse performs a GET /v1/me/billing (the `GetMyBilling` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetMyBillingWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMyBillingResponse, error) {
+	rsp, err := c.GetMyBilling(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMyBillingResponse(rsp)
+}
+
+// CreateFirstProjectWithResponse performs a POST /v1/me/first-project (the `CreateFirstProject` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateFirstProjectWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*CreateFirstProjectResponse, error) {
+	rsp, err := c.CreateFirstProject(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateFirstProjectResponse(rsp)
+}
+
+// SearchMineWithResponse performs a GET /v1/me/search (the `SearchMine` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SearchMineWithResponse(ctx context.Context, params *SearchMineParams, reqEditors ...RequestEditorFn) (*SearchMineResponse, error) {
+	rsp, err := c.SearchMine(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchMineResponse(rsp)
+}
+
 // ListTerminalsWithResponse performs a GET /v1/me/terminals (the `ListTerminals` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -12560,6 +12955,105 @@ func ParseGetMeResponse(rsp *http.Response) (*GetMeResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest User
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMyBillingResponse parses an HTTP response from a GetMyBillingWithResponse call
+func ParseGetMyBillingResponse(rsp *http.Response) (*GetMyBillingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMyBillingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BillingSummary
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateFirstProjectResponse parses an HTTP response from a CreateFirstProjectWithResponse call
+func ParseCreateFirstProjectResponse(rsp *http.Response) (*CreateFirstProjectResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateFirstProjectResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FirstProject
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSearchMineResponse parses an HTTP response from a SearchMineWithResponse call
+func ParseSearchMineResponse(rsp *http.Response) (*SearchMineResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SearchMineResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SearchResults
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

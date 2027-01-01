@@ -94,10 +94,10 @@ BERTH_PROJECT, BERTH_APP and BERTH_ENVIRONMENT stand in for --project, --app and
 	root.PersistentFlags().StringVarP(&c.output, "output", "o", "text", "how to print the answer: text or json")
 	root.AddCommand(
 		c.loginCmd(), c.logoutCmd(), c.whoamiCmd(), c.terminalsCmd(), c.versionCmd(),
-		c.projectsCmd(), c.regionsCmd(), c.environmentsCmd(), c.appsCmd(),
+		c.projectsCmd(), c.searchCmd(), c.regionsCmd(), c.environmentsCmd(), c.appsCmd(),
 		c.deployCmd(), c.deploysCmd(), c.promoteCmd(), c.rollbackCmd(), c.statusCmd(), c.logsCmd(), c.metricsCmd(), c.scalingCmd(),
 		c.variablesCmd(), c.secretsCmd(), c.servicesCmd(), c.copiesCmd(), c.registryCmd(), c.domainsCmd(),
-		c.planCmd(), c.ordersCmd(), c.creditCmd(),
+		c.billingCmd(), c.planCmd(), c.ordersCmd(), c.creditCmd(),
 		c.membersCmd(), c.invitationsCmd(), c.tokensCmd(), c.auditCmd(),
 	)
 	return root

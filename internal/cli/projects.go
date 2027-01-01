@@ -55,6 +55,34 @@ func regionState(r api.Region) string {
 	}
 }
 
+func (c *command) searchCmd() *cobra.Command {
+	return &cobra.Command{
+		Use: "search <text>", Short: "Find your projects and apps by name", Args: cobra.ExactArgs(1),
+		Long:    `Find the projects and apps whose names hold the text, among the projects you are in. At most 10 of each are shown.`,
+		Example: `  berth search web`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := c.client()
+			if err != nil {
+				return err
+			}
+			found, err := api.Do[api.SearchResults](client.SearchMine(cmd.Context(), &api.SearchMineParams{Q: args[0]}))
+			if err != nil {
+				return err
+			}
+			return c.show(found, func(w io.Writer) {
+				rows := [][]string{}
+				for _, p := range found.Projects {
+					rows = append(rows, []string{"project", p.Name, "", oneLine(p.DisplayName)})
+				}
+				for _, a := range found.Apps {
+					rows = append(rows, []string{"app", a.Project, a.Name, oneLine(a.ProjectDisplayName)})
+				}
+				table(w, "Nothing found.", []string{"KIND", "PROJECT", "APP", "PROJECT SHOWN AS"}, rows)
+			})
+		},
+	}
+}
+
 func (c *command) projectsCmd() *cobra.Command {
 	list := &cobra.Command{
 		Use: "list", Short: "List your projects", Args: cobra.NoArgs,

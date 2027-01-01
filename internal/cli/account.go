@@ -89,9 +89,18 @@ The token is kept in the system keychain. In a pipeline, set BERTH_TOKEN to a pr
 			if os.Getenv(envToken) != "" {
 				c.note("%s is set, so other commands use that token and not this sign-in.", envToken)
 			}
-			return c.show(map[string]any{"user": me, "expires_at": expires, "api_url": addr}, func(w io.Writer) {
+			// A new account gets its first project here, as it does in the web app. The sign-in does not depend on it,
+			// so every failure is ignored: an API from before this has no such address at all.
+			started, firstErr := api.Do[api.FirstProject](signedIn.CreateFirstProject(ctx))
+			if err := c.show(map[string]any{"user": me, "expires_at": expires, "api_url": addr}, func(w io.Writer) {
 				say(w, "Signed in as %s until %s.", me.Email, when(expires))
-			})
+			}); err != nil {
+				return err
+			}
+			if p := started.Project; firstErr == nil && p != nil {
+				c.note("Made your first project, %q, with the name %s.", p.DisplayName, p.Name)
+			}
+			return nil
 		},
 	}
 	cmd.Flags().BoolVar(&noBrowser, "no-browser", false, "only print the address")

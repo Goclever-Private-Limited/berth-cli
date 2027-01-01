@@ -24,6 +24,80 @@ var refundStates = map[api.RefundState]string{
 	api.RefundStateFailed:    "refund delayed, Goclever is looking into it",
 }
 
+func (c *command) billingCmd() *cobra.Command {
+	return &cobra.Command{
+		Use: "billing", Short: "Show this month's spend of all the projects whose billing you manage", Args: cobra.NoArgs,
+		Long: `Show where the money of your projects stands this month, in India time: one line for each project whose billing you
+manage, as its owner or admin. The projects that are stopped, near their monthly limit or low on credit come first.`,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			client, err := c.client()
+			if err != nil {
+				return err
+			}
+			b, err := api.Do[api.BillingSummary](client.GetMyBilling(cmd.Context()))
+			if err != nil {
+				return err
+			}
+			return c.show(b, func(w io.Writer) { printBilling(w, b.Projects) })
+		},
+	}
+}
+
+func printBilling(w io.Writer, lines []api.ProjectBilling) {
+	rank := func(l api.ProjectBilling) int {
+		switch {
+		case l.Stopped != nil:
+			return 0
+		case l.NearLimit || l.LowCredit:
+			return 1
+		}
+		return 2
+	}
+	lines = slices.Clone(lines)
+	slices.SortStableFunc(lines, func(a, b api.ProjectBilling) int { return rank(a) - rank(b) })
+
+	var spent int64
+	rows := [][]string{}
+	for _, l := range lines {
+		spent += l.SpentPaise
+		plan := "pay as you go"
+		if l.HasPlan {
+			plan = first(text(l.PlanName), "yearly") + " plan"
+			if l.PlanEndsAt != nil {
+				plan += " until " + l.PlanEndsAt.In(india).Format("2006-01-02")
+			}
+		}
+		limit := "not set"
+		if l.MonthlyLimitPaise != nil {
+			limit = rupees(*l.MonthlyLimitPaise)
+		}
+		rows = append(rows, []string{l.Project, billingState(l), plan, rupees(l.SpentPaise), limit, rupees(l.ForecastPaise), rupees(l.BalancePaise)})
+	}
+	table(w, "You manage the billing of no project. The owners and admins of a project do.",
+		[]string{"PROJECT", "STATE", "PLAN", "USED THIS MONTH", "LIMIT", "AT TODAY'S PACE", "CREDIT LEFT"}, rows)
+	if len(rows) > 0 {
+		say(w, "\nUsed this month, in India time: %s.", rupees(spent))
+	}
+}
+
+// billingState says what to look at in one project's money.
+func billingState(l api.ProjectBilling) string {
+	if s := l.Stopped; s != nil {
+		if s.Reason == api.NoCredit {
+			return "stopped: no credit left"
+		}
+		return "stopped: monthly limit reached"
+	}
+	warnings := []string{}
+	if l.NearLimit {
+		warnings = append(warnings, "near the monthly limit")
+	}
+	if l.LowCredit {
+		warnings = append(warnings, "credit is low")
+	}
+	return first(strings.Join(warnings, ", "), "in order")
+}
+
 func (c *command) planCmd() *cobra.Command {
 	return &cobra.Command{
 		Use: "plan", Short: "Show the yearly plan on sale: what it includes and its prices", Args: cobra.NoArgs,

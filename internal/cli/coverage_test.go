@@ -16,6 +16,8 @@ var commands = []struct {
 	args, stdin, op, prints string
 }{
 	{"login --no-browser", "", "getCliSignIn", "Signed in as sam@example.com"},
+	{"search web", "", "searchMine", "web"},
+	{"billing", "", "getMyBilling", "stopped: no credit left"},
 	{"logout", "", "logout", "Signed out of"},
 	{"logout --all", "", "logoutAll", "Signed out everywhere"},
 	{"whoami", "", "getMe", "sam@example.com"},
