@@ -96,8 +96,8 @@ file for pg_restore, kept for 7 days; a project can make 3 a day. Every owner ge
 	var file string
 	download := &cobra.Command{
 		Use: "download <copy ID>", Short: "Download a copy of a database", Args: cobra.ExactArgs(1),
-		Long: `Download a copy of a database into a file that only you can read. A file that exists is never replaced. The copy holds
-everything in the database, so keep it safe.
+		Long: `Download a copy of a database into a file that only you can read; on Windows, whoever can read the folder can read it. A
+file that exists is never replaced. The copy holds everything in the database, so keep it safe.
 
 Put it into an empty database with pg_restore from PostgreSQL 18 or newer:
   pg_restore --no-owner --no-acl --dbname="$DATABASE_URL" <file>`,
@@ -186,7 +186,7 @@ func (c *command) download(ctx context.Context, address, name string) (size int6
 	if resp.StatusCode != http.StatusOK {
 		return 0, fmt.Errorf("the file store answered %d; run the command again", resp.StatusCode)
 	}
-	part, err := os.CreateTemp(filepath.Dir(name), ".berth-*.part") // readable only by its owner
+	part, err := os.CreateTemp(filepath.Dir(name), ".berth-*.part") // readable only by its owner, except on Windows
 	if err != nil {
 		return 0, err
 	}

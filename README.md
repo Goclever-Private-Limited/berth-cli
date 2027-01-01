@@ -97,7 +97,7 @@ berth credit add 500
   `berth services list` says when a database's disk is almost full; `berth services wake database` starts one that was
   paused for it, so that you can delete data.
 - `berth copies` makes files of a project's Postgres that you can download, up to 3 a day. A download never replaces a
-  file, and only you can read it.
+  file, and only you can read it; on Windows, whoever can read the folder can.
 - `berth orders pay` and `berth credit add` open the payment company's page in a browser on this machine, so they do not
   work over SSH; pay in the web app there. Card and bank details never reach `berth` or Berth. With `--output json`
   they open nothing and print the page's address and the fields to post to it. Amounts are in whole rupees; in JSON
