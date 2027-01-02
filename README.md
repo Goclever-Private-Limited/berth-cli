@@ -5,22 +5,57 @@ you can do with your projects in the web app, you can do here, through the same 
 
 ## Install
 
-Download the archive for your system from the
-[latest release](https://github.com/Goclever-Private-Limited/berth-cli/releases/latest). It is built for Linux, macOS
-and Windows, on amd64 and arm64. On Linux:
+Each line runs only when the one before it worked, so a download that fails its checksum is never installed. The
+archives, for amd64 and arm64, are on the
+[latest release](https://github.com/Goclever-Private-Limited/berth-cli/releases/latest).
+
+### macOS
 
 ```sh
 base=https://github.com/Goclever-Private-Limited/berth-cli/releases/latest/download
-curl -fsSLO "$base/berth_linux_amd64.tar.gz"
-curl -fsSLO "$base/checksums.txt"
-sha256sum --check --strict --ignore-missing checksums.txt
-tar -xzf berth_linux_amd64.tar.gz berth
-sudo install berth /usr/local/bin/
+file=berth_darwin_$(uname -m | sed 's/x86_64/amd64/').tar.gz
+curl -fsSLO "$base/$file" && curl -fsSLO "$base/checksums.txt" &&
+  shasum -a 256 --check --ignore-missing checksums.txt &&
+  tar -xzf "$file" berth &&
+  sudo mkdir -p /usr/local/bin && sudo install berth /usr/local/bin/
 ```
+
+### Linux
+
+```sh
+base=https://github.com/Goclever-Private-Limited/berth-cli/releases/latest/download
+file=berth_linux_$(uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/').tar.gz
+curl -fsSLO "$base/$file" && curl -fsSLO "$base/checksums.txt" &&
+  sha256sum --check --strict --ignore-missing checksums.txt &&
+  tar -xzf "$file" berth &&
+  sudo install berth /usr/local/bin/
+```
+
+### Windows
+
+In PowerShell. Open a new window afterwards, so that it finds `berth`.
+
+```powershell
+$base = "https://github.com/Goclever-Private-Limited/berth-cli/releases/latest/download"
+$arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "amd64" }
+$file = "berth_windows_$arch.zip"
+Invoke-WebRequest "$base/$file" -OutFile $file -UseBasicParsing
+Invoke-WebRequest "$base/checksums.txt" -OutFile checksums.txt -UseBasicParsing
+$want = (Select-String -Path checksums.txt -SimpleMatch "  $file").Line.Split(" ")[0]
+$dir = "$env:LOCALAPPDATA\Programs\berth"
+if ((Get-FileHash $file).Hash -eq $want) {
+  Expand-Archive -Force $file -DestinationPath $dir
+  $path = [Environment]::GetEnvironmentVariable("Path", "User")
+  if ($path -notlike "*$dir*") { [Environment]::SetEnvironmentVariable("Path", "$path;$dir", "User") }
+} else { Write-Error "The download does not match its checksum" }
+```
+
+### Verify the release
 
 To check with [cosign](https://docs.sigstore.dev/cosign/) that this repository's release workflow made the checksums:
 
 ```sh
+base=https://github.com/Goclever-Private-Limited/berth-cli/releases/latest/download
 curl -fsSLO "$base/checksums.txt.sigstore.json"
 cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
