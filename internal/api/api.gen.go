@@ -1148,8 +1148,16 @@ type InvitationToken struct {
 
 // Invoice defines model for Invoice.
 type Invoice struct {
-	IssuedAt time.Time `json:"issued_at"`
-	Number   string    `json:"number"`
+	Available bool      `json:"available"`
+	IssuedAt  time.Time `json:"issued_at"`
+	Number    string    `json:"number"`
+}
+
+// InvoiceDownload defines model for InvoiceDownload.
+type InvoiceDownload struct {
+	ExpiresAt time.Time `json:"expires_at"`
+	FileName  string    `json:"file_name"`
+	Url       string    `json:"url"`
 }
 
 // LogLine defines model for LogLine.
@@ -2208,6 +2216,9 @@ type ClientInterface interface {
 
 	// CancelOrder performs a POST /v1/projects/{project}/orders/{order_id}/cancel (the `CancelOrder` operationId) request.
 	CancelOrder(ctx context.Context, project ProjectPath, orderId OrderIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DownloadInvoice performs a POST /v1/projects/{project}/orders/{order_id}/invoice (the `DownloadInvoice` operationId) request.
+	DownloadInvoice(ctx context.Context, project ProjectPath, orderId OrderIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PayOrderWithBody performs a POST /v1/projects/{project}/orders/{order_id}/pay (the `PayOrder` operationId) request,
 	// with any type of body and a specified content type.
@@ -3482,6 +3493,19 @@ func (c *Client) CreateOrder(ctx context.Context, project ProjectPath, body Crea
 // CancelOrder performs a POST /v1/projects/{project}/orders/{order_id}/cancel (the `CancelOrder` operationId) request.
 func (c *Client) CancelOrder(ctx context.Context, project ProjectPath, orderId OrderIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCancelOrderRequest(c.Server, project, orderId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DownloadInvoice performs a POST /v1/projects/{project}/orders/{order_id}/invoice (the `DownloadInvoice` operationId) request.
+func (c *Client) DownloadInvoice(ctx context.Context, project ProjectPath, orderId OrderIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDownloadInvoiceRequest(c.Server, project, orderId)
 	if err != nil {
 		return nil, err
 	}
@@ -7114,6 +7138,47 @@ func NewCancelOrderRequest(server string, project ProjectPath, orderId OrderIDPa
 	return req, nil
 }
 
+// NewDownloadInvoiceRequest constructs an http.Request for the DownloadInvoice method
+func NewDownloadInvoiceRequest(server string, project ProjectPath, orderId OrderIDPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project", project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "order_id", orderId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/projects/" + pathParam0 + "/orders/" + pathParam1 + "/invoice"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewPayOrderRequest calls the generic PayOrder builder with application/json body
 func NewPayOrderRequest(server string, project ProjectPath, orderId OrderIDPath, body PayOrderJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -7865,6 +7930,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	CancelOrderWithResponse(ctx context.Context, project ProjectPath, orderId OrderIDPath, reqEditors ...RequestEditorFn) (*CancelOrderResponse, error)
+
+	// DownloadInvoiceWithResponse performs a POST /v1/projects/{project}/orders/{order_id}/invoice (the `DownloadInvoice` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DownloadInvoiceWithResponse(ctx context.Context, project ProjectPath, orderId OrderIDPath, reqEditors ...RequestEditorFn) (*DownloadInvoiceResponse, error)
 
 	// PayOrderWithBodyWithResponse performs a POST /v1/projects/{project}/orders/{order_id}/pay (the `PayOrder` operationId) request,
 	// with any type of body and a specified content type.
@@ -11353,6 +11423,54 @@ func (r CancelOrderResponse) ContentType() string {
 	return ""
 }
 
+type DownloadInvoiceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *InvoiceDownload
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DownloadInvoiceResponse) GetJSON200() *InvoiceDownload {
+	return r.JSON200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r DownloadInvoiceResponse) GetJSONDefault() *Error {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DownloadInvoiceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DownloadInvoiceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DownloadInvoiceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DownloadInvoiceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type PayOrderResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -12648,6 +12766,17 @@ func (c *ClientWithResponses) CancelOrderWithResponse(ctx context.Context, proje
 		return nil, err
 	}
 	return ParseCancelOrderResponse(rsp)
+}
+
+// DownloadInvoiceWithResponse performs a POST /v1/projects/{project}/orders/{order_id}/invoice (the `DownloadInvoice` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DownloadInvoiceWithResponse(ctx context.Context, project ProjectPath, orderId OrderIDPath, reqEditors ...RequestEditorFn) (*DownloadInvoiceResponse, error) {
+	rsp, err := c.DownloadInvoice(ctx, project, orderId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDownloadInvoiceResponse(rsp)
 }
 
 // PayOrderWithBodyWithResponse performs a POST /v1/projects/{project}/orders/{order_id}/pay (the `PayOrder` operationId) request,
@@ -15114,6 +15243,39 @@ func ParseCancelOrderResponse(rsp *http.Response) (*CancelOrderResponse, error) 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Order
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDownloadInvoiceResponse parses an HTTP response from a DownloadInvoiceWithResponse call
+func ParseDownloadInvoiceResponse(rsp *http.Response) (*DownloadInvoiceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DownloadInvoiceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest InvoiceDownload
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

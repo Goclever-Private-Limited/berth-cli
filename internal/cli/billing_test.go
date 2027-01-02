@@ -165,7 +165,7 @@ func TestCopyDownload(t *testing.T) {
 		{`{"url":"$URL/files/shop.dump","file_name":"../x.dump","expires_at":` + at + `}`, "unsafe file"},
 		{`{"url":"http://files.example.com/x?signature=s3cret","file_name":"x.dump","expires_at":` + at + `}`, "unsafe download address"},
 		{`{"url":"$URL/files/gone?signature=s3cret","file_name":"x.dump","expires_at":` + at + `}`, "answered 403"},
-		{`{"url":"http://127.0.0.1:1/x?signature=s3cret","file_name":"x.dump","expires_at":` + at + `}`, "download the copy"},
+		{`{"url":"http://127.0.0.1:1/x?signature=s3cret","file_name":"x.dump","expires_at":` + at + `}`, "download the file"},
 	} {
 		f.on("downloadDatabaseCopy", answer{0, bad.body})
 		r := run(t, "", args)

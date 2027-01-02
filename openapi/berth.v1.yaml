@@ -966,6 +966,8 @@ components:
             type: object
         Invoice:
             properties:
+                available:
+                    type: boolean
                 issued_at:
                     format: date-time
                     type: string
@@ -974,6 +976,21 @@ components:
             required:
                 - number
                 - issued_at
+                - available
+            type: object
+        InvoiceDownload:
+            properties:
+                expires_at:
+                    format: date-time
+                    type: string
+                file_name:
+                    type: string
+                url:
+                    type: string
+            required:
+                - url
+                - file_name
+                - expires_at
             type: object
         LogLine:
             properties:
@@ -3544,6 +3561,25 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Order'
+                    description: ""
+                default:
+                    $ref: '#/components/responses/Error'
+            security:
+                - cli: []
+            tags:
+                - billing
+    /v1/projects/{project}/orders/{order_id}/invoice:
+        parameters:
+            - $ref: '#/components/parameters/ProjectPath'
+            - $ref: '#/components/parameters/OrderIDPath'
+        post:
+            operationId: downloadInvoice
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/InvoiceDownload'
                     description: ""
                 default:
                     $ref: '#/components/responses/Error'

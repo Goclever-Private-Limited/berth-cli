@@ -80,6 +80,7 @@ berth billing                          # this month's spend of all your projects
 berth plan                             # the yearly plan and its prices
 berth orders create --years 1 --invoice-to "Acme Pvt Ltd"
 berth orders pay <order ID>
+berth orders invoice <order ID>
 berth credit set-limit 1000            # or pay as you go
 berth credit add 500
 ```

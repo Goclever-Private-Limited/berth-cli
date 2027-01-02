@@ -111,12 +111,9 @@ Put it into an empty database with pg_restore from PostgreSQL 18 or newer:
 				if err != nil {
 					return err
 				}
-				name := file
-				if name == "" {
-					// The name comes from the API, so it may only name a file in this folder.
-					if name = d.FileName; name != filepath.Base(name) || strings.ContainsAny(name, `/\:`) || strings.HasPrefix(name, ".") {
-						return fmt.Errorf("the API named an unsafe file, %q; choose one with --file", d.FileName)
-					}
+				name, err := saveAs(file, d.FileName)
+				if err != nil {
+					return err
 				}
 				size, err := c.download(cmd.Context(), d.Url, name)
 				if err != nil {
@@ -131,6 +128,17 @@ Put it into an empty database with pg_restore from PostgreSQL 18 or newer:
 	c.projectFlag(download)
 	download.Flags().StringVar(&file, "file", "", "where to save it (default: the copy's own name, in this folder)")
 	return group("copies", "Make and download copies of a project's databases", list, create, download)
+}
+
+// saveAs is the file a download goes to. The name from the API may only name a file in this folder.
+func saveAs(chosen, named string) (string, error) {
+	if chosen != "" {
+		return chosen, nil
+	}
+	if named != filepath.Base(named) || strings.ContainsAny(named, `/\:`) || strings.HasPrefix(named, ".") {
+		return "", fmt.Errorf("the API named an unsafe file, %q; choose one with --file", named)
+	}
+	return named, nil
 }
 
 // awaitCopy follows a copy to its end. It returns an error unless the file was made.
@@ -180,7 +188,7 @@ func (c *command) download(ctx context.Context, address, name string) (size int6
 	hc.Timeout = 0 // a large file takes longer than any API request; Ctrl+C ends it
 	resp, err := hc.Do(req)
 	if err != nil {
-		return 0, fmt.Errorf("download the copy: %w", api.WithoutAddress(err))
+		return 0, fmt.Errorf("download the file: %w", api.WithoutAddress(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {

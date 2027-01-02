@@ -251,7 +251,38 @@ With --output json, berth opens nothing and prints the page's address and the fi
 		},
 	}
 	c.projectFlag(cancel)
-	return group("orders", "Order, renew and pay for a project's yearly plan", list, create, pay, cancel)
+
+	var file string
+	invoice := &cobra.Command{
+		Use: "invoice <order ID>", Short: "Download an order's invoice as a PDF", Args: cobra.ExactArgs(1),
+		Long: `Download the invoice of a paid order. It is made shortly after the payment. A file that exists is never replaced.`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return c.onProject(func(cmd *cobra.Command, client *api.Client, project string) error {
+				id, err := parseID(args[0], "an order")
+				if err != nil {
+					return err
+				}
+				d, err := api.Do[api.InvoiceDownload](client.DownloadInvoice(cmd.Context(), project, id))
+				if err != nil {
+					return err
+				}
+				name, err := saveAs(file, d.FileName)
+				if err != nil {
+					return err
+				}
+				size, err := c.download(cmd.Context(), d.Url, name)
+				if err != nil {
+					return err
+				}
+				return c.show(map[string]any{"file": name, "size_bytes": size}, func(w io.Writer) {
+					say(w, "Saved %s.", name)
+				})
+			})(cmd, nil)
+		},
+	}
+	c.projectFlag(invoice)
+	invoice.Flags().StringVar(&file, "file", "", "where to save it (default: the invoice's number, in this folder)")
+	return group("orders", "Order, renew and pay for a project's yearly plan", list, create, pay, cancel, invoice)
 }
 
 func orderState(o api.Order) string {

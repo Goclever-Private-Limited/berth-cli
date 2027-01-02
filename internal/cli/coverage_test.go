@@ -70,6 +70,7 @@ var commands = []struct {
 	{"orders create --years 1 --invoice-to Acme -p shop", "", "createOrder", "1 year: ₹17,500. Nothing is charged yet"},
 	{"orders pay " + id1 + " --phone 9876543210 -p shop", "", "payOrder", "berth orders list"},
 	{"orders cancel " + id1 + " -p shop", "", "cancelOrder", "Nothing was charged"},
+	{"orders invoice " + id1 + " -p shop", "", "downloadInvoice", "Saved DPL-26-27-00001.pdf"},
 	{"credit show -p shop", "", "getCredit", "₹450.50"},
 	{"credit statement --month 2026-12 -p shop", "", "getCreditStatement", "-₹49.50"},
 	{"credit set-limit 1,000 -p shop", "", "setMonthlyLimit", "up to ₹1,000"},
