@@ -12,7 +12,7 @@ import (
 	"github.com/Goclever-Private-Limited/berth-cli/internal/api"
 )
 
-var serviceTitles = map[api.ServiceName]string{api.Database: "Postgres", api.Redis: "Redis"}
+var serviceTitles = map[api.ServiceName]string{api.Database: "Postgres", api.Redis: "Redis", api.Rabbitmq: "RabbitMQ"}
 
 var serviceStates = map[api.ServiceState]string{
 	api.ServiceStateStarting: "switching on",
@@ -39,7 +39,7 @@ func (t serviceTarget) title() string { return first(serviceTitles[t.name], stri
 
 func (c *command) servicesCmd() *cobra.Command {
 	list := &cobra.Command{
-		Use: "list", Short: "Show a project's Postgres and Redis in one environment", Args: cobra.NoArgs,
+		Use: "list", Short: "Show a project's Postgres, Redis and RabbitMQ in one environment", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			project, env, err := c.environmentTarget()
 			if err != nil {
@@ -73,10 +73,11 @@ func (c *command) servicesCmd() *cobra.Command {
 	c.serviceFlags(list)
 
 	on := &cobra.Command{
-		Use: "on <database|redis>", Short: "Switch a service on for every app of the project", Args: cobra.ExactArgs(1),
-		Long: `Switch Postgres (database) or Redis on for every app of the project in one environment. The live apps restart with
-the connection details in their environment variables; "berth services list" shows the names. Switching Postgres on
-again brings back the data it had, with a new password. Postgres needs a yearly plan: see "berth plan".`,
+		Use: "on <database|redis|rabbitmq>", Short: "Switch a service on for every app of the project", Args: cobra.ExactArgs(1),
+		Long: `Switch Postgres (database), Redis or RabbitMQ on for every app of the project in one environment. The live apps
+restart with the connection details in their environment variables; "berth services list" shows the names. Switching
+Postgres on again brings back the data it had, with a new password. Postgres and RabbitMQ need a yearly plan: see
+"berth plan".`,
 		Example: `  berth services on database --project shop --env staging`,
 		RunE: c.onService(func(cmd *cobra.Command, client *api.Client, t serviceTarget) error {
 			return c.changeService(cmd.Context(), client.SwitchOnService, t, "Switching on")
@@ -86,12 +87,12 @@ again brings back the data it had, with a new password. Postgres needs a yearly 
 
 	var confirmOff string
 	off := &cobra.Command{
-		Use: "off <database|redis>", Short: "Switch a service off for every app of the project", Args: cobra.ExactArgs(1),
-		Long: `Switch Postgres (database) or Redis off in one environment. The live apps restart without the connection details.
-Postgres keeps its data until you switch it on again. What Redis held is lost.`,
+		Use: "off <database|redis|rabbitmq>", Short: "Switch a service off for every app of the project", Args: cobra.ExactArgs(1),
+		Long: `Switch Postgres (database), Redis or RabbitMQ off in one environment. The live apps restart without the connection
+details. Postgres keeps its data until you switch it on again. What Redis or RabbitMQ held is lost.`,
 		RunE: c.onService(func(cmd *cobra.Command, client *api.Client, t serviceTarget) error {
 			lost := "Its data is kept."
-			if t.name == api.Redis {
+			if t.name != api.Database {
 				lost = "Everything it holds is lost."
 			}
 			if err := c.confirm(confirmOff, string(t.name), fmt.Sprintf("Every app of %s in %s restarts and can no longer use %s. %s",
@@ -105,9 +106,9 @@ Postgres keeps its data until you switch it on again. What Redis held is lost.`,
 	off.Flags().StringVar(&confirmOff, "confirm", "", "the service's name again, to switch it off without a question")
 
 	password := &cobra.Command{
-		Use: "change-password <database|redis>", Short: "Give a service a new password", Args: cobra.ExactArgs(1),
-		Long: `Give Postgres (database) or Redis a new password. Berth makes it, gives it to the apps and never shows it. The
-live apps restart, and may fail to connect for about a minute. Redis restarts too, and starts empty.`,
+		Use: "change-password <database|redis|rabbitmq>", Short: "Give a service a new password", Args: cobra.ExactArgs(1),
+		Long: `Give Postgres (database), Redis or RabbitMQ a new password. Berth makes it, gives it to the apps and never shows
+it. The live apps restart, and may fail to connect for about a minute. Redis and RabbitMQ restart too, and start empty.`,
 		RunE: c.onService(func(cmd *cobra.Command, client *api.Client, t serviceTarget) error {
 			return c.changeService(cmd.Context(), client.ChangeServicePassword, t, "Changing the password of")
 		}),
@@ -140,7 +141,7 @@ data or make a copy. It keeps running once it takes less than its disk; otherwis
 		}),
 	}
 	c.serviceFlags(wake)
-	return group("services", "Manage a project's Postgres and Redis", list, on, off, wake, password, remove)
+	return group("services", "Manage a project's Postgres, Redis and RabbitMQ", list, on, off, wake, password, remove)
 }
 
 func (c *command) serviceFlags(cmd *cobra.Command) {
@@ -153,7 +154,7 @@ func (c *command) onService(f func(*cobra.Command, *api.Client, serviceTarget) e
 	return func(cmd *cobra.Command, args []string) error {
 		name := api.ServiceName(args[0])
 		if !name.Valid() {
-			return fmt.Errorf("the service must be database or redis, not %q", args[0])
+			return fmt.Errorf("the service must be database, redis or rabbitmq, not %q", args[0])
 		}
 		project, env, err := c.environmentTarget()
 		if err != nil {
@@ -196,6 +197,10 @@ func serviceState(s api.Service) string {
 	if !s.Enabled && s.Database != nil && s.Database.NeedsPlan {
 		state += ", needs a yearly plan"
 	}
+	if !s.Enabled && s.Rabbitmq != nil && !s.Rabbitmq.InPlan {
+		// A plan bought before RabbitMQ was part of it gets it when it is renewed.
+		state += ", not in the project's plan"
+	}
 	return state
 }
 
@@ -204,6 +209,8 @@ func serviceSize(s api.Service) string {
 	switch {
 	case s.Redis != nil:
 		return "up to " + figure(s.Redis.MemoryLimitBytes, api.MetricChartUnitBytes)
+	case s.Rabbitmq != nil:
+		return "up to " + figure(s.Rabbitmq.MemoryLimitBytes, api.MetricChartUnitBytes)
 	case s.Database == nil || (!s.Enabled && !s.HasKeptData):
 		return "-"
 	case s.Database.SizeState == api.DatabaseSizeStatePaused:

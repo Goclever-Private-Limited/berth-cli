@@ -1600,6 +1600,21 @@ components:
             required:
                 - items
             type: object
+        RabbitMQDetails:
+            properties:
+                disk_limit_bytes:
+                    format: double
+                    type: number
+                in_plan:
+                    type: boolean
+                memory_limit_bytes:
+                    format: double
+                    type: number
+            required:
+                - memory_limit_bytes
+                - disk_limit_bytes
+                - in_plan
+            type: object
         RedisDetails:
             properties:
                 memory_limit_bytes:
@@ -1819,6 +1834,8 @@ components:
                     type: string
                 problem:
                     type: string
+                rabbitmq:
+                    $ref: '#/components/schemas/RabbitMQDetails'
                 redis:
                     $ref: '#/components/schemas/RedisDetails'
                 restarts_apps:
@@ -1850,6 +1867,7 @@ components:
             enum:
                 - database
                 - redis
+                - rabbitmq
             type: string
         ServiceState:
             enum:

@@ -12,6 +12,7 @@ func TestServicesAskBeforeDataIsLost(t *testing.T) {
 	for _, tc := range []struct{ args, typed, op, confirm string }{
 		{"services off database", "database", "switchOffService", "--confirm database"},
 		{"services off redis", "redis", "switchOffService", "--confirm redis"},
+		{"services off rabbitmq", "rabbitmq", "switchOffService", "--confirm rabbitmq"},
 		{"services delete-data database", "shop", "deleteServiceData", "--confirm shop"},
 	} {
 		args := append(strings.Fields(tc.args), at...)
@@ -26,7 +27,7 @@ func TestServicesAskBeforeDataIsLost(t *testing.T) {
 			t.Fatalf("%s: not sent after the confirmation", tc.args)
 		}
 	}
-	fails(t, run(t, "", append([]string{"services", "on", "rabbitmq"}, at...)), "must be database or redis")
+	fails(t, run(t, "", append([]string{"services", "on", "kafka"}, at...)), "must be database, redis or rabbitmq")
 }
 
 func TestServicesListSaysWhatIsNotKnown(t *testing.T) {

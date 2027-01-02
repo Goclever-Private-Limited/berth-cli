@@ -128,8 +128,8 @@ berth credit add 500
 - `--wait` makes the command fail when the release fails, so a pipeline stops there.
 - A deploy keeps the port, health path and size of the one before, unless you give new ones.
 - Secrets come from stdin, a file or a hidden prompt, never from the command line.
-- `berth services` switches a project's Postgres (`database`) and Redis on and off in one environment. The apps restart
-  with the connection details as variables. Switched off, Postgres keeps its data until `delete-data`; Redis does not.
+- `berth services` switches a project's Postgres (`database`), Redis and RabbitMQ on and off in one environment. The apps restart
+  with the connection details as variables. Switched off, Postgres keeps its data until `delete-data`; Redis and RabbitMQ do not.
   `berth services list` says when a database's disk is almost full; `berth services wake database` starts one that was
   paused for it, so that you can delete data.
 - `berth copies` makes files of a project's Postgres that you can download, up to 3 a day. A download never replaces a

@@ -700,6 +700,7 @@ func (e Role) Valid() bool {
 // Defines values for ServiceName.
 const (
 	Database ServiceName = "database"
+	Rabbitmq ServiceName = "rabbitmq"
 	Redis    ServiceName = "redis"
 )
 
@@ -707,6 +708,8 @@ const (
 func (e ServiceName) Valid() bool {
 	switch e {
 	case Database:
+		return true
+	case Rabbitmq:
 		return true
 	case Redis:
 		return true
@@ -1409,6 +1412,13 @@ type ProjectTokenList struct {
 	Items []ProjectToken `json:"items"`
 }
 
+// RabbitMQDetails defines model for RabbitMQDetails.
+type RabbitMQDetails struct {
+	DiskLimitBytes   float64 `json:"disk_limit_bytes"`
+	InPlan           bool    `json:"in_plan"`
+	MemoryLimitBytes float64 `json:"memory_limit_bytes"`
+}
+
 // RedisDetails defines model for RedisDetails.
 type RedisDetails struct {
 	MemoryLimitBytes float64 `json:"memory_limit_bytes"`
@@ -1515,6 +1525,7 @@ type Service struct {
 	Name              ServiceName      `json:"name"`
 	PasswordChangedAt *time.Time       `json:"password_changed_at,omitempty"`
 	Problem           *string          `json:"problem,omitempty"`
+	Rabbitmq          *RabbitMQDetails `json:"rabbitmq,omitempty"`
 	Redis             *RedisDetails    `json:"redis,omitempty"`
 	RestartsApps      int              `json:"restarts_apps"`
 	State             ServiceState     `json:"state"`
